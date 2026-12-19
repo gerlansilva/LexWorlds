@@ -166,3 +166,9 @@ svg.rede .no.variavel .dica{display:none}svg.rede .no.variavel:hover .dica{displ
 .esp-vazio{color:var(--mudo);padding:6px}
 .chip.on{background:var(--tinta);color:#fff;border-color:var(--tinta)}
 .aj-sec+.aj-sec{border-top:1px solid var(--linha)}
+.oa-busca{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--linha);border-radius:6px;margin-bottom:12px}.oa-busca:focus{outline:2px solid var(--tinta);border-color:var(--tinta)}
+.oa-linha{display:flex;align-items:center;gap:8px}.oa-ano{width:76px;font:inherit;padding:6px 8px;border:1px solid var(--linha);border-radius:6px}
+.oa-num{font-size:26px;font-weight:700;letter-spacing:-.5px}
+.oa-barra{height:3px;background:var(--linha)}.oa-barra i{display:block;height:100%;width:0;background:var(--tinta);transition:width .2s}
+.oa-msg{margin-top:10px;color:var(--alerta);font-size:12px}
+.chip svg{flex:none}.chip.on svg{stroke:#fff}

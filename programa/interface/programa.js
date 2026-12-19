@@ -1,4 +1,5 @@
 "use strict";
+const WEB = !new URLSearchParams(location.hash.slice(1)).get("chave") && !sessionStorage.getItem("chave");
 const CHAVE = new URLSearchParams(location.hash.slice(1)).get("chave") || sessionStorage.getItem("chave") || "";
 sessionStorage.setItem("chave", CHAVE);
 history.replaceState(null, "", location.pathname);
@@ -26,6 +27,8 @@ const ICONES = {
   mais: "M12 5v14 M5 12h14",
   variaveis: "M12 3v18 M5 21h14 M6 7h12 M6 7l-3 7a3 3 0 0 0 6 0z M18 7l-3 7a3 3 0 0 0 6 0z",
   filtro: "M3 5h18l-7 8v6l-4-2v-4z",
+  busca: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M21 21l-5-5",
+  baixar2: "M12 4v11 M7 11l5 5 5-5 M5 20h14",
   idioma: "M3 5h8 M7 3v2 M5 13c3-1 5-4 6-8 M5 9c1 2 3 4 6 5 M13 21l4-10 4 10 M14.5 18h5",
   ajustes: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
   esconder: "M3 3l18 18 M10.6 6.2A9 9 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4 M6.5 7.6A14 14 0 0 0 2.5 12C3.5 14 7 18 12 18a9 9 0 0 0 3.5-.7 M9.9 10a3 3 0 0 0 4.1 4.1",
@@ -103,7 +106,7 @@ function desenharBarra() {
   if (passo === "textos") {
     const arqs = h("input", { type: "file", multiple: true, hidden: true, accept: ACEITOS.join(","), onchange: tentar(e => receber(e.target.files)) });
     const pasta = h("input", { type: "file", hidden: true, webkitdirectory: true, onchange: tentar(e => receber(e.target.files)) });
-    ped.push(bt("arquivo", "Arquivos", { f: () => arqs.click() }), bt("pasta", "Pasta", { f: () => pasta.click() }), arqs, pasta);
+    ped.push(...(WEB ? [bt("busca", "OpenAlex", { cor: "#00838f", f: abrirOpenAlex })] : []), bt("arquivo", "Arquivos", { f: () => arqs.click() }), bt("pasta", "Pasta", { f: () => pasta.click() }), arqs, pasta);
   }
   if (passo === "grupos") ped.push(bt("rodar", "Rodar", { go: true, cor: "#7b1fa2", off: !temArq, f: rodar }));
   if (passo === "resultados") {
@@ -374,6 +377,100 @@ function animar(svg, caixa, qual) {
   }
 }
 
+
+// ---------- OpenAlex (só na versão web: a página consulta a API e entrega um CSV ao projeto)
+const OA = "https://api.openalex.org/works";
+const oaResumo = inv => {
+  if (!inv) return "";
+  const p = [];
+  for (const [w, pos] of Object.entries(inv)) for (const i of pos) p[i] = w;
+  return p.filter(x => x !== undefined).join(" ").replace(/<[^>]+>/g, " ")
+    .replace(/^\s*(abstract|resumo|resumen|summary)\s*[:.\-–—]?\s+/i, "")
+    .replace(/\s*(palavras[- ]chave|keywords?|key words|palabras[- ]clave)\s*:.*$/is, "")
+    .replace(/\s*(©|\(c\)|copyright)\s.*$/is, "").replace(/\s+/g, " ").trim();
+};
+function oaFiltro(e) {
+  const f = ["type:!paratext"];
+  if (e.resumo) f.push("has_abstract:true");
+  if (/^\d{4}-\d{3}[\dXx]$/.test(e.busca.trim())) f.push("primary_location.source.issn:" + e.busca.trim());
+  if (e.de) f.push("from_publication_date:" + e.de + "-01-01");
+  if (e.ate) f.push("to_publication_date:" + e.ate + "-12-31");
+  return f;
+}
+const oaUrl = (e, extra) => {
+  const issn = /^\d{4}-\d{3}[\dXx]$/.test(e.busca.trim());
+  const q = new URLSearchParams({ filter: oaFiltro(e).join(","), ...extra });
+  if (!issn && e.busca.trim()) q.set("search", e.busca.trim());
+  return `${OA}?${q}`;
+};
+async function oaPegar(url, tentativas = 3) {
+  for (let n = 0; ; n++) {
+    const r = await fetch(url);
+    if (r.ok) return r.json();
+    if ((r.status === 429 || r.status >= 500) && n < tentativas) { await new Promise(t => setTimeout(t, 500 * 2 ** n)); continue; }
+    throw new Error(`OpenAlex respondeu ${r.status}`);
+  }
+}
+function abrirOpenAlex() {
+  const e = { busca: "", de: "", ate: "", resumo: true, limite: 1000 };
+  const d = h("dialog", { class: "ajustes largo" });
+  let parar = false, ocupado = false, contagem = null, espera = null;
+  const fechar = () => { parar = true; d.close(); d.remove(); };
+  const ler = () => { e.busca = campo.value; e.de = de.value; e.ate = ate.value; };
+  const campo = h("input", { class: "oa-busca", placeholder: "", "aria-label": "Busca", onkeydown: ev => ev.key === "Enter" && atualizar() });
+  const de = h("input", { class: "oa-ano", type: "number", min: 1900, max: 2100, "aria-label": "Ano inicial", placeholder: "—", oninput: () => adiar() });
+  const ate = h("input", { class: "oa-ano", type: "number", min: 1900, max: 2100, "aria-label": "Ano final", placeholder: "—", oninput: () => adiar() });
+  campo.addEventListener("input", () => adiar());
+  const numero = h("div", { class: "oa-num" }, "—");
+  const barra = h("div", { class: "oa-barra" }, h("i"));
+  const baixar = h("button", { class: "btn g", onclick: tentar(importar) }, ic("baixar2"), "Importar");
+  const msg = h("div", { class: "oa-msg" });
+  function adiar() { clearTimeout(espera); espera = setTimeout(atualizar, 450); }
+  async function atualizar() {
+    ler();
+    if (!e.busca.trim()) { numero.textContent = "—"; contagem = null; return; }
+    try { contagem = (await oaPegar(oaUrl(e, { "per-page": 1, select: "id" }))).meta.count; numero.textContent = contagem.toLocaleString("pt-BR"); msg.textContent = ""; }
+    catch (x) { numero.textContent = "—"; msg.textContent = x.message; }
+  }
+  async function importar() {
+    if (ocupado) return; ler();
+    if (!e.busca.trim()) { campo.focus(); return; }
+    await atualizar(); if (!contagem) return;
+    ocupado = true; parar = false; baixar.disabled = true;
+    const total = Math.min(contagem, e.limite, 10000), linhas = [["texto", "ano", "idioma_declarado", "tipo", "periodico", "pais"]], vistos = new Set();
+    try {
+      for (let pg = 1; linhas.length - 1 < total && !parar; pg++) {
+        const r = await oaPegar(oaUrl(e, { "per-page": 100, page: pg, select: "id,title,publication_year,language,type,primary_location,authorships,abstract_inverted_index" }));
+        if (!r.results.length) break;
+        for (const w of r.results) {
+          if (vistos.has(w.id)) continue; vistos.add(w.id);
+          const resumo = oaResumo(w.abstract_inverted_index), titulo = (w.title || "").trim();
+          if (e.resumo && !resumo) continue;
+          const texto = titulo ? (/[.!?]$/.test(titulo) ? titulo : titulo + ".") + " " + resumo : resumo;
+          if (texto.trim().length < 30) continue;
+          linhas.push([texto.trim(), w.publication_year || "", w.language || "", w.type || "", w.primary_location?.source?.display_name || "",
+            w.authorships?.[0]?.countries?.[0] || ""]);
+          if (linhas.length - 1 >= total) break;
+        }
+        barra.firstChild.style.width = Math.min(100, 100 * (linhas.length - 1) / total) + "%";
+        await new Promise(t => setTimeout(t, 220));
+      }
+      if (linhas.length < 2) throw new Error("nenhuma obra com resumo");
+      const csv = "\ufeff" + linhas.map(l => l.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(";")).join("\n");
+      const nome = `openalex_${e.busca.trim().slice(0, 30).replace(/[^\p{L}\p{N}]+/gu, "_")}_${new Date().toISOString().slice(0, 10).replaceAll("-", "")}.csv`;
+      projeto = await api(`${base()}/arquivo?nome=${encodeURIComponent(nome)}`, { method: "POST", body: new Blob([csv], { type: "text/csv" }) });
+      fechar(); previa = null; resultado = null; await ir("textos");
+    } finally { ocupado = false; baixar.disabled = false; }
+  }
+  trocar(d, h("div", { class: "aj-cab" }, ic("busca"), h("h2", {}, "OpenAlex"), h("div", { class: "mola" }), h("button", { class: "btn q", "aria-label": "Fechar", onclick: fechar }, ic("fechar"))),
+    h("div", { class: "aj-sec" }, campo, h("div", { class: "oa-linha" }, de, h("span", {}, "–"), ate,
+      h("button", { class: "chip on", title: "Só com resumo", onclick: ev => { e.resumo = !e.resumo; ev.currentTarget.classList.toggle("on", e.resumo); atualizar(); } }, ic("arquivo")),
+      h("div", { class: "mola" }), numero),
+      h("div", { class: "chips", style: "margin:14px 0" }, [200, 500, 1000, 2000, 5000].map(n => h("button", { class: "chip" + (n === e.limite ? " on" : ""), onclick: ev => { e.limite = n; ev.currentTarget.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === ev.currentTarget)); } }, n.toLocaleString("pt-BR")))),
+      barra, h("div", { style: "display:flex;gap:8px;margin-top:14px" }, baixar, h("button", { class: "btn q", title: "Parar", onclick: () => { parar = true; } }, ic("fechar"))), msg));
+  d.addEventListener("click", ev => { if (ev.target === d) fechar(); }); d.addEventListener("close", () => d.remove());
+  document.body.append(d); d.showModal(); campo.focus();
+}
 
 // ---------- projetos
 async function abrirProjetos() {
