@@ -155,7 +155,18 @@ def analisar(caminhos, dicionarios, ajustes=None):
     try:
         galhos = []
         matriz = unidades.matriz(ativas)
-        por_unidade = chd(matriz, divisoes=divisoes, mincl=minimo, dendro=galhos)[0]
+        tentativa = minimo or max(2, len(unidades.segmentos) // (divisoes + 1))
+        while True:
+            try:
+                galhos = []
+                por_unidade = chd(matriz, divisoes=divisoes, mincl=tentativa, dendro=galhos)[0]
+                break
+            except ValueError as erro:
+                if not str(erro).startswith("Não há o que separar") or minimo or tentativa <= 8:
+                    raise
+                tentativa //= 2
+                reg("conferir", "classificação", f"a primeira divisão deu um grupo pequeno; mínimo por classe reduzido para {tentativa}",
+                    "o corpus tem um assunto, idioma ou formato muito à parte", "minimo_por_classe")
         por_unidade = [int(x) for x in por_unidade]
     except ValueError as erro:
         if str(erro).startswith("Não há classes distintas"):
