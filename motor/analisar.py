@@ -37,6 +37,15 @@ def filtrar_textos(textos, ajustes, reg):
     return ficam
 
 
+def idioma_dominante(cont):
+    """Idioma com 60% ou mais dos textos de idioma conhecido, quando há mais de um; senão None."""
+    conhecidos = {k: n for k, n in cont.items() if k != "?"}
+    if len(conhecidos) < 2:
+        return None
+    k, n = max(conhecidos.items(), key=lambda x: x[1])
+    return k if n >= 0.6 * sum(conhecidos.values()) else None
+
+
 def marcar_idioma(textos, ajustes, reg):
     """Idioma de cada texto, calculado aqui (o campo das bases costuma vir errado ou vazio).
     Vira a variável «Idioma detectado»; se a pessoa escolheu um idioma, ficam só os textos dele."""
@@ -52,10 +61,15 @@ def marcar_idioma(textos, ajustes, reg):
         reg("conferir", "idioma", "há textos em mais de um idioma: " + ", ".join(f"{k} {n}" for k, n in sorted(cont.items(), key=lambda x: -x[1])),
             "a primeira divisão da análise tende a separar idiomas; escolha um em Ajustes", "idioma")
     escolhido = ajustes.get("idioma")
-    if escolhido:
+    auto = False
+    if not escolhido:
+        escolhido = idioma_dominante(cont)
+        auto = bool(escolhido)
+    if escolhido and escolhido != "*":
         antes = len(textos)
         textos = [t for t in textos if t.variaveis["Idioma detectado"] == escolhido]
-        reg("decidido", "idioma", f"só textos em {escolhido}: {len(textos)} de {antes}", "escolhido por você", "idioma")
+        reg("decidido", "idioma", f"só textos em {escolhido}: {len(textos)} de {antes}",
+            "idioma dominante; para analisar todos, escolha «todos» em Ajustes" if auto else "escolhido por você", "idioma")
     return textos
 
 

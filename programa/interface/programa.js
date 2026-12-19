@@ -517,11 +517,13 @@ async function abrirAjustes() {
   const fechar = () => { d.close(); d.remove(); };
   const desenhar = () => {
     const lista = projeto.ajustes?.ocultas || [];
-    const idi = previa?.idiomas || {}, escolhido = projeto.ajustes?.idioma || "";
+    const idi = previa?.idiomas || {}, conhecidos = Object.entries(idi).filter(([k]) => k !== "?"), somaId = conhecidos.reduce((a, [, n]) => a + n, 0),
+      domin = conhecidos.length > 1 && conhecidos.sort((a, b) => b[1] - a[1])[0][1] >= 0.6 * somaId ? conhecidos[0][0] : "",
+      escolhido = projeto.ajustes?.idioma || domin || "*";
     trocar(d, h("div", { class: "aj-cab" }, ic("ajustes"), h("h2", {}, "Ajustes"), h("div", { class: "mola" }), h("button", { class: "btn q", "aria-label": "Fechar", onclick: fechar }, ic("fechar"))),
       Object.keys(idi).filter(k => k !== "?").length > 1 ? h("div", { class: "aj-sec" }, h("div", { class: "aj-tit" }, ic("idioma"), "Idioma"),
-        h("div", { class: "chips" }, [["", "todos"], ...Object.entries(idi).filter(([k]) => k !== "?").sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, `${k} ${n}`])].map(([k, t]) =>
-          h("button", { class: "chip" + (escolhido === k ? " on" : ""), onclick: tentar(async () => { await ajustar("idioma", k || null); desenhar(); }) }, t)))) : null,
+        h("div", { class: "chips" }, [["*", "todos"], ...Object.entries(idi).filter(([k]) => k !== "?").sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, `${k} ${n}`])].map(([k, t]) =>
+          h("button", { class: "chip" + (escolhido === k ? " on" : ""), onclick: tentar(async () => { await ajustar("idioma", k); desenhar(); }) }, t)))) : null,
       h("div", { class: "aj-sec" }, h("div", { class: "aj-tit" }, ic("esconder"), "Palavras escondidas"),
         lista.length ? h("div", { class: "chips" }, lista.map(w => h("button", { class: "chip", title: "Devolver", onclick: tentar(async () => { await ajustar("ocultas", lista.filter(x => x !== w)); desenhar(); }) }, w, ic("fechar"))))
           : h("div", { class: "aj-vazio" }, ic("esconder"))));

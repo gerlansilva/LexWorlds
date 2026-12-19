@@ -193,8 +193,7 @@ class Programa:
                    for v in dict.fromkeys(v for t in inteiros for v in t.variaveis)}
         tematicas = sorted({t.tematica for t in inteiros if t.tematica})
         textos = filtrar_textos(inteiros, {"subcorpus": c["ajustes"].get("subcorpus")}, reg)
-        if c["ajustes"].get("idioma"):
-            textos = marcar_idioma(textos, c["ajustes"], reg)
+        textos = marcar_idioma(textos, c["ajustes"], reg)
         documentos = [{"nome": a.name, "tipo": a.suffix.lower()} for a in sorted((p / "originais").iterdir())]
         planilhas, falantes = [], []
         for a in sorted((p / "originais").iterdir()):
