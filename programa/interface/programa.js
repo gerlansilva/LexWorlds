@@ -431,6 +431,10 @@ const sv = (tag, atr, ...filhos) => {
   for (const f of filhos.flat()) if (f !== null && f !== undefined && f !== false) e.append(f.nodeType ? f : document.createTextNode(String(f)));
   return e;
 };
+const tendenciaDe = k => {
+  const t = (resultado.tendencias || []).find(x => x.variavel === varTempo && x.classe === k && x.q < 0.05);
+  return t ? h("b", { class: "tend", title: `${t.sentido} (q = ${t.q < 0.001 ? "<0,001" : num(t.q, 3)})`, style: "margin-left:6px" }, t.sentido === "cresce" ? "↗" : t.sentido === "diminui" ? "↘" : "") : null;
+};
 let varTempo = null, modoTempo = "linhas";
 async function telaTempo(centro, minha) {
   const vars = resultado.variaveis_comparaveis || [];
@@ -481,7 +485,7 @@ async function telaTempo(centro, minha) {
   }
   let fixa = false;
   const leg = h("div", { class: "leg" }, r.classes.map(k => h("button", { style: `--c:${corClasse(k)}`, onmouseenter: () => foco(k), onmouseleave: () => foco(0),
-    onclick: () => { classe = k; visao = "classe"; ir("resultados"); } }, h("i"), nomeClasse(k))));
+    onclick: () => { classe = k; visao = "classe"; ir("resultados"); } }, h("i"), nomeClasse(k), tendenciaDe(k))));
   trocar(centro, topo(), h("div", { class: "tempo" }, svg), leg);
 }
 

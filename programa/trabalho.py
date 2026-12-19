@@ -15,6 +15,7 @@ from estatisticas import estatisticas, perfis, segmentos_caracteristicos
 from questionario import analisar_planilha
 from relatorios import variaveis_comparaveis
 from entrada import Registro
+import aprofundar as ap
 
 
 def _limpo(x):
@@ -32,7 +33,7 @@ def _limpo(x):
     return x
 
 
-VERSAO = 2      # aumentar quando os cálculos ou os objetos guardados mudarem
+VERSAO = 3      # aumentar quando os cálculos ou os objetos guardados mudarem
 
 
 def assinatura_entrada(projeto, cfg):
@@ -68,15 +69,30 @@ def resumo_textos(res, ajustes):
         comparaveis = set(saida["variaveis_comparaveis"])
         saida["aproveitamento"] = 100 * sum(1 for k in cu if k) / total
         curto = lambda t: t if len(t) <= 700 else t[:700] + "…"
+        # variáveis por classe: um texto conta uma vez, teste exato quando a contagem é pequena, correção de Benjamini-Hochberg
+        assoc = {}
+        try:
+            r_as = ap.associacoes(c, classes)
+            saida["associacoes_globais"] = [g for g in r_as["globais"] if g["variavel"] in comparaveis]
+            for x in r_as["celulas"]:
+                if x["variavel"] in comparaveis and x["q"] < 0.05 and x["phi"] > 0:
+                    assoc.setdefault(x["classe"], []).append({"nome": f'{x["variavel"]}_{x["modalidade"]}',
+                        "percentual": x["percentual_na_classe"], "qui2": abs(x["qui2"]), "q": x["q"]})
+            tend = ap.tendencias(c, classes)
+            saida["tendencias"] = tend if isinstance(tend, list) else tend.get("tendencias", tend)
+        except Exception as erro:
+            assoc = None
+            saida["associacoes_erro"] = str(erro)
         saida["classes"] = [{
             "classe": s["classe"], "percentual": s["percentual"], "segmentos": s["segmentos"],
             "palavras": [{"forma": l[4], "na_classe": l[0], "no_total": l[1], "percentual": l[2], "qui2": l[3], "p": l[5]}
                          for l in s["perfil"]["ativas"] if l[3] >= 3.84],
             "ausentes": [{"forma": l[4], "na_classe": l[0], "no_total": l[1], "qui2": l[3]}
                          for l in s["antiperfil"].get("ativas", []) if abs(l[3]) >= 3.84][:30],
-            "variaveis": [{"nome": l[4].lstrip("*"), "percentual": l[2], "qui2": l[3]}
-                          for l in s["perfil"]["variaveis"] if l[3] >= 3.84
-                          and any(l[4].startswith(f"*{v}_") for v in comparaveis)],
+            "variaveis": (sorted(assoc.get(s["classe"], []), key=lambda v: v["q"]) if assoc is not None else
+                          [{"nome": l[4].lstrip("*"), "percentual": l[2], "qui2": l[3]}
+                           for l in s["perfil"]["variaveis"] if l[3] >= 3.84
+                           and any(l[4].startswith(f"*{v}_") for v in comparaveis)]),
             "trechos": [{"origem": u.textos[u.segmentos[i][0]].origem, "texto": curto(u.segmentos[i][1])}
                         for i, _ in tipicos[s["classe"]][:8]],
         } for s in P]
