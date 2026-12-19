@@ -461,10 +461,10 @@ async function telaTempo(centro, minha) {
 }
 
 // ---------- tópicos: classes, palavras típicas e variáveis numa rede só
-let termosRede = 6, variaveisRede = true;
+let termosRede = 6, variaveisRede = 1;
 async function telaRede(centro, minha) {
   let r;
-  try { r = await api(`${base()}/rede?termos=${termosRede}&variaveis=${variaveisRede ? 1 : 0}`); }
+  try { r = await api(`${base()}/rede?termos=${termosRede}&variaveis=${variaveisRede}`); }
   catch (e) { if (minha !== vez) return; return trocar(centro, h("div", { class: "vazio" }, h("span", { style: "color:var(--alerta)" }, e.message))); }
   if (minha !== vez) return;
   const nos = r.nos.map((no, i) => ({ ...no, i, x: 0, y: 0, vx: 0, vy: 0 }));
@@ -473,8 +473,8 @@ async function telaRede(centro, minha) {
   const classesNo = nos.filter(no => no.tipo === "classe");
   classesNo.forEach((no, j) => { const t = 2 * Math.PI * j / classesNo.length; no.x = 260 * Math.cos(t); no.y = 260 * Math.sin(t); });
   nos.filter(no => no.tipo !== "classe").forEach((no, j) => { const pai = ligs.find(l => l.b === no)?.a || classesNo[0]; no.x = pai.x * 1.3 + Math.cos(j * 2.4) * 60; no.y = pai.y * 1.3 + Math.sin(j * 2.4) * 60; });
-  const raio = no => no.tipo === "classe" ? 20 + Math.sqrt(no.peso) * 4.5 : no.tipo === "variavel" ? 9 : 4;
-  const folga = l => l.entre ? 330 : l.a.tipo === "classe" && l.b.tipo === "variavel" ? 170 : 78;
+  const raio = no => no.tipo === "classe" ? 20 + Math.sqrt(no.peso) * 4.5 : no.tipo === "variavel" ? 7 : 4;
+  const folga = l => l.entre ? 330 : l.a.tipo === "classe" && l.b.tipo === "variavel" ? 110 : 78;
   for (let it = 0; it < 420; it++) {
     const t = 1 - it / 420;
     for (const a of nos) for (const b of nos) {
@@ -519,9 +519,10 @@ async function telaRede(centro, minha) {
         sv("circle", { r: 4, fill: corClasse(no.classe) }), sv("text", { x: 8, y: 4, class: "pal", fill: corClasse(no.classe) }, no.rotulo));
       g.addEventListener("click", tentar(() => contexto(no.rotulo)));
     } else {
-      const larg = no.rotulo.length * 6.4 + 18;
-      g = sv("g", { class: "no variavel" }, sv("rect", { x: -larg / 2, y: -11, width: larg, height: 22, rx: 11, fill: "#fff", stroke: "#1b1f24", "stroke-width": 1.5 }),
-        sv("text", { y: 4, "text-anchor": "middle", class: "rot", fill: "#1b1f24" }, no.rotulo));
+      const larg = no.rotulo.length * 6.4 + 14;
+      g = sv("g", { class: "no variavel" }, sv("rect", { x: -6, y: -6, width: 12, height: 12, fill: "#1b1f24" }),
+        sv("rect", { class: "dica", x: -larg / 2, y: -34, width: larg, height: 22, rx: 3, fill: "#1b1f24" }),
+        sv("text", { class: "dica", y: -19, "text-anchor": "middle", fill: "#fff" }, no.rotulo));
     }
     g.setAttribute("transform", `translate(${no.x} ${no.y})`);
     g.addEventListener("pointerenter", () => realca(no)); g.addEventListener("pointerleave", () => realca(null));
@@ -558,8 +559,7 @@ async function telaRede(centro, minha) {
     h("div", { class: "ferr" }, bot("mais", "Aproximar", () => zoom(.7, ...meio())), bot("menos", "Afastar", () => zoom(1 / .7, ...meio())), bot("centrar", "Centralizar", () => { v = [...v0]; aplica(); })),
     h("div", { class: "ctrl-rede" },
       h("div", { class: "sv", title: "Palavras por classe" }, mais(3, "3"), mais(6, "6"), mais(10, "10")),
-      resultado.variaveis_comparaveis?.length ? h("button", { class: "chave" + (variaveisRede ? " on" : ""), role: "switch", "aria-checked": String(variaveisRede),
-        onclick: () => { variaveisRede = !variaveisRede; ir("resultados"); } }, h("i"), "Variáveis") : null));
+      resultado.variaveis_comparaveis?.length ? h("div", { class: "sv", title: "Variáveis por tópico" }, ic("tempo"), [0, 1, 2, 3].map(n => h("button", { class: variaveisRede === n ? "on" : "", onclick: () => { variaveisRede = n; ir("resultados"); } }, String(n)))) : null));
   trocar(centro, caixa);
 }
 

@@ -516,33 +516,40 @@ class Programa:
                 "contagem": [[cont[v].get(k, 0) for k in classes] for v in valores],
                 "sem_classe": [cont[v].get(0, 0) for v in valores]}
 
-    def rede(self, pid, termos=6, variaveis=True):
+    def rede(self, pid, termos=6, variaveis=1, qui_min=3.84):
         """Classes, as palavras mais típicas de cada uma e as variáveis associadas, numa rede só."""
         r = self.resultado(pid)
         cs = r.get("classes") or []
         if len(cs) < 2:
             raise Falha("a rede precisa de pelo menos 2 classes")
         termos = max(2, min(int(termos), 15))
-        nos, lig, vistos = [], [], set()
+        variaveis = max(0, min(int(variaveis), 3))
+        nos, lig, dono = [], [], {}
         tops = {}
         for c in cs:
             k = c["classe"]
-            nos.append({"id": f"c{k}", "tipo": "classe", "classe": k, "peso": c["percentual"]})
             pal = sorted(c["palavras"], key=lambda p: -p["qui2"])
             tops[k] = {p["forma"] for p in pal[:60]}
             for p in pal[:termos]:
-                i = "t:" + p["forma"]
+                if p["forma"] not in dono or p["qui2"] > dono[p["forma"]][1]:
+                    dono[p["forma"]] = (k, p["qui2"])
+        for c in cs:
+            k = c["classe"]
+            nos.append({"id": f"c{k}", "tipo": "classe", "classe": k, "peso": c["percentual"]})
+            for p in sorted(c["palavras"], key=lambda p: -p["qui2"])[:termos]:
+                if dono[p["forma"]][0] == k:
+                    i = "t:" + p["forma"]
+                    nos.append({"id": i, "tipo": "termo", "rotulo": p["forma"], "classe": k, "peso": p["qui2"]})
+                    lig.append({"de": f"c{k}", "para": i, "peso": p["qui2"]})
+        vistos = set()
+        for c in cs:
+            k = c["classe"]
+            for v in [v for v in sorted(c.get("variaveis", []), key=lambda v: -v["qui2"]) if v["qui2"] >= qui_min][:variaveis]:
+                i = "v:" + v["nome"]
                 if i not in vistos:
                     vistos.add(i)
-                    nos.append({"id": i, "tipo": "termo", "rotulo": p["forma"], "classe": k, "peso": p["qui2"]})
-                lig.append({"de": f"c{k}", "para": i, "peso": p["qui2"]})
-            if variaveis:
-                for v in sorted(c.get("variaveis", []), key=lambda v: -v["qui2"])[:2]:
-                    i = "v:" + v["nome"]
-                    if i not in vistos:
-                        vistos.add(i)
-                        nos.append({"id": i, "tipo": "variavel", "rotulo": v["nome"].replace("_", ": "), "peso": v["qui2"]})
-                    lig.append({"de": f"c{k}", "para": i, "peso": v["qui2"]})
+                    nos.append({"id": i, "tipo": "variavel", "rotulo": v["nome"].replace("_", ": "), "peso": v["qui2"]})
+                lig.append({"de": f"c{k}", "para": i, "peso": v["qui2"]})
         ks = sorted(tops)
         for a in range(len(ks)):
             for b in range(a + 1, len(ks)):
@@ -720,7 +727,7 @@ class Pedido(BaseHTTPRequestHandler):
                 elif rota == ("GET", "trechos"): r = P.trechos(pid, um("palavra"))
                 elif rota == ("GET", "limpeza"): r = P.limpeza(pid)
                 elif rota == ("GET", "serie"): r = P.serie(pid, um("variavel"))
-                elif rota == ("GET", "rede"): r = P.rede(pid, um("termos") or 6, um("variaveis") != "0")
+                elif rota == ("GET", "rede"): r = P.rede(pid, um("termos") or 6, um("variaveis") if um("variaveis") not in (None, "") else 1)
                 elif rota == ("GET", "especificidades"): r = P.especificidades(pid, um("variavel"))
                 elif rota == ("POST", "subprojeto"): r = P.subprojeto(pid, dados())
                 elif rota == ("GET", "exportar"):
