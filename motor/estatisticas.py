@@ -58,7 +58,7 @@ def tabelas_de_perfil(corpus, classes, ativas):
     return grupos, tabelas, tamanhos
 
 
-def perfis(corpus, classes, ativas, limite=2.0):
+def perfis(corpus, classes, ativas, limite=3.84):
     """Perfil e antiperfil de cada classe.
 
     Linha: (na classe, no total classificado, %, qui² com sinal, nome, p).
