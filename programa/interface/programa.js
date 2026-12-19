@@ -23,6 +23,13 @@ const ICONES = {
   nuvem: "M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5 4 4 0 0 1 17 18z",
   tabela: "M4 5h16v14H4z M4 10h16 M10 5v14",
   tempo: "M3 3v18h18 M6 15l4-5 4 3 5-7",
+  foco: "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3",
+  areas: "M3 20v-6l5-5 4 3 5-6 4 4v10z",
+  sobe: "M7 17L17 7 M9 7h8v8",
+  desce: "M7 7l10 10 M17 9v8H9",
+  gota: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
+  editar: "M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4",
+  funil: "M3 5h18l-7 8v6l-4-2v-4z",
   projetos: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   mais: "M12 5v14 M5 12h14",
   variaveis: "M12 3v18 M5 21h14 M6 7h12 M6 7l-3 7a3 3 0 0 0 6 0z M18 7l-3 7a3 3 0 0 0 6 0z",
@@ -38,6 +45,7 @@ const ICONES = {
   rodar: "M7 4l12 8-12 8z",
   parar: "M6 6h12v12H6z",
   seta: "M5 12h14 M13 6l6 6-6 6",
+  volta: "M19 12H5 M11 6l-6 6 6 6",
   classe: "M5 5h14v4H5z M5 11h14v4H5z M5 17h9v3H5z",
   mais: "M12 5v14 M5 12h14",
   menos: "M5 12h14",
@@ -83,13 +91,13 @@ async function api(caminho, opc = {}) {
 const enviar = (c, d) => api(c, { method: "POST", body: JSON.stringify(d || {}) });
 const base = () => "projeto/" + projeto.id;
 const tentar = f => async (...a) => { try { await f(...a); } catch (e) { trocar(estado, h("span", { class: "er" }, e.message), h("span")); } };
-let cacheFig = {}, foco = true;
+let cacheFig = {}, foco = false;
 const mudar = async d => { cacheFig = {}; projeto = await enviar(base(), d); };
 const ajustar = (k, v) => mudar({ ajustes: { ...projeto.ajustes, [k]: v } });
 
 // ---------- barra
 function bt(icone, rotulo, o = {}) {
-  return h("button", { class: "bt" + (o.on ? " on" : "") + (o.go ? " go" : ""), disabled: o.off, title: o.dica || rotulo, onclick: o.f && tentar(o.f) }, ic(icone), h("span", {}, rotulo));
+  return h("button", { class: "bt" + (o.on ? " on" : "") + (o.go ? " go" : ""), disabled: o.off, "data-dica": o.dica || rotulo, "aria-label": o.dica || rotulo, onclick: o.f && tentar(o.f) }, ic(icone), h("span", {}, rotulo));
 }
 const sep = () => h("div", { class: "sep" });
 const mola = () => h("div", { class: "mola" });
@@ -190,7 +198,7 @@ async function telaLimpar(minha) {
       oninput: e => { tam.textContent = e.target.value; },
       onchange: tentar(async e => { await ajustar("tamanho_segmento", +e.target.value); await ir("limpar"); }) }), tam, h("span", { class: "un" }, "palavras")),
     h("div", { class: "ctl" }, lemas));
-  trocar(corpo, h("div", { class: "cols dois" }, h("div", { class: "pn" }, h("div", { class: "tit" }, h("span", {}, "Ajustes")), controle),
+  trocar(corpo, h("div", { class: "cols dois" }, h("div", { class: "pn" }, controle),
     h("div", { class: "pn centro" }, h("div", { class: "dupla tit" }, h("span", {}, "Original"), h("span", {}, "Depois da limpeza")), h("div", { class: "rol", id: "prev" }, h("div", { class: "grande" }, h("div", { class: "gira" }))))));
   let p;
   try { p = await api(base() + "/limpeza"); }
@@ -207,25 +215,23 @@ async function telaLimpar(minha) {
 // ---------- grupos
 function telaGrupos() {
   const aj = projeto.ajustes || {};
-  const n = h("input", { type: "number", min: 2, max: 20, value: (aj.divisoes ?? 9) + 1, "aria-label": "Número de classes",
-    onchange: tentar(e => ajustar("divisoes", Math.max(1, Math.min(19, +e.target.value - 1)))) });
+  const campo = (icone, dica, atr) => h("label", { class: "cp", title: dica }, ic(icone), h("input", { type: "number", "aria-label": dica, ...atr }));
   const temArq = projeto.arquivos?.length > 0;
-  trocar(corpo, h("div", { class: "cols dois" },
-    h("div", { class: "pn" }, h("div", { class: "tit" }, h("span", {}, "Ajustes")),
-      h("div", { class: "ctl" }, h("span", {}, "Classes"), n),
-      h("div", { class: "ctl" }, h("span", {}, "Mínimo por classe"), h("input", { type: "number", min: 0, value: aj.minimo_por_classe ?? 0, "aria-label": "Mínimo por classe",
-        onchange: tentar(e => ajustar("minimo_por_classe", Math.max(0, +e.target.value))) }))),
-    h("div", { class: "pn centro" }, h("div", { class: "grande" },
-      h("button", { class: "btn g", disabled: !temArq, onclick: tentar(rodar) }, ic("rodar"), "Rodar"),
-      (projeto.tem_resultado ? h("button", { class: "btn", onclick: () => ir("resultados") }, ic("resultados"), projeto.desatualizado ? "Ver resultado anterior" : "Ver resultados") : null)))));
+  trocar(corpo, h("div", { class: "pn centro" }, h("div", { class: "grande" },
+    h("button", { class: "btn g", disabled: !temArq, title: "Rodar", "aria-label": "Rodar", onclick: tentar(rodar) }, ic("rodar")),
+    h("div", { class: "campos" },
+      campo("classe", "Número de classes", { min: 2, max: 20, value: (aj.divisoes ?? 9) + 1, onchange: tentar(e => ajustar("divisoes", Math.max(1, Math.min(19, +e.target.value - 1)))) }),
+      campo("funil", "Mínimo por classe", { min: 0, value: aj.minimo_por_classe ?? 0, onchange: tentar(e => ajustar("minimo_por_classe", Math.max(0, +e.target.value))) })),
+    (projeto.tem_resultado ? h("button", { class: "btn q ver", title: projeto.desatualizado ? "Ver resultado anterior" : "Ver resultados", "aria-label": "Ver resultados", onclick: () => ir("resultados") }, ic("resultados")) : null))));
   rodape(projeto.tem_resultado ? (projeto.desatualizado ? "Resultado desatualizado" : "Resultado pronto") : "Sem resultado", "");
 }
 
 async function rodar() {
+  if (!projeto.arquivos?.length) throw new Error("Traga textos primeiro");
   await enviar(base() + "/analisar");
   const minha = ++vez;
   trocar(corpo, h("div", { class: "pn centro" }, h("div", { class: "grande" }, h("div", { class: "prog" }, h("div")),
-    h("button", { class: "tg", onclick: tentar(async () => { await enviar(base() + "/cancelar"); await ir("grupos"); }) }, ic("parar"), "Parar"))));
+    h("button", { class: "btn q", title: "Parar", "aria-label": "Parar", onclick: tentar(async () => { await enviar(base() + "/cancelar"); await ir("grupos"); }) }, ic("parar")))));
   while (minha === vez) {
     const e = await api(base() + "/estado");
     if (minha !== vez) return;
@@ -250,7 +256,8 @@ async function telaResultados() {
       h("span", { class: "sw" }), h("span", { class: "nm" }, nomeClasse(x.classe)), h("span", { class: "pc" }, num(x.percentual, 0) + "%")))));
   const centro = h("div", { class: "pn centro" });
   const props = h("div", { class: "pn" }, h("div", { class: "tit" }, h("span", {}, "Propriedades")), c ? propriedades(c) : null);
-  trocar(corpo, h("div", { class: "cols" }, trilho, centro, props));
+  const comTrilho = visao === "classe" || visao === "nuvem", comProps = visao === "classe";
+  trocar(corpo, h("div", { class: "cols" + (comProps ? "" : comTrilho ? " dois" : " um") }, comTrilho ? trilho : null, centro, comProps ? props : null));
   if (visao === "classe" || !c) paginaDaClasse(centro, c);
   else if (visao === "variaveis") await telaVariaveis(centro, minha);
   else if (visao === "tempo") await telaTempo(centro, minha);
@@ -285,7 +292,7 @@ function paginaDaClasse(centro, c) {
     : h("div", { class: "rol", style: "max-height:260px" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Palavra"), h("th", { class: "n" }, "χ²"), h("th", { class: "n" }, "Na classe"), h("th", { class: "n" }, "Total"))),
         h("tbody", {}, c.palavras.map(p => h("tr", {}, h("td", { class: "palavra", onclick: tentar(() => contexto(p.forma)), onmouseenter: () => lig(p.forma, true), onmouseleave: () => lig(p.forma, false) }, p.forma),
           h("td", { class: "n" }, num(p.qui2, 1)), h("td", { class: "n" }, p.na_classe), h("td", { class: "n" }, p.no_total))))));
-  const sv = h("div", { class: "sv" }, [["nuvem", "Nuvem"], ["tabela", "Tabela"]].map(([k, t]) => h("button", { class: modoVoc === k ? "on" : "", onclick: () => { modoVoc = k; paginaDaClasse(centro, c); } }, t)));
+  const sv = h("div", { class: "sv" }, [["nuvem", "Nuvem"], ["tabela", "Tabela"]].map(([k, t]) => h("button", { class: modoVoc === k ? "on" : "", title: t, "aria-label": t, onclick: () => { modoVoc = k; paginaDaClasse(centro, c); } }, ic(k))));
   centro.style.setProperty("--c", cor);
   trocar(centro, h("div", { class: "cab", style: `--c:${cor}` }, h("div", { class: "ponto" }, c.classe), h("div", {}, h("h2", {}, nomeClasse(c.classe)), h("div", { class: "cf" }, h("span", {}, `${c.segmentos} ${resultado.unidade || "trechos"}`), h("span", {}, num(c.percentual, 0) + "%"))), h("div", { class: "mola" }), sv),
     h("div", { style: `--c:${cor}` }, palavras),
@@ -297,8 +304,8 @@ async function contexto(forma) {
   const centro = corpo.querySelector(".pn.centro");
   const marca = new Set(r.formas);
   trocar(centro, h("div", { class: "cab", style: `--c:${corClasse(classe)}` }, h("div", { class: "ponto" }, "“"), h("div", {}, h("h2", {}, forma), h("div", { class: "cf" }, h("span", {}, `${r.trechos.length} trechos`))), h("div", { class: "mola" }),
-      (projeto.ajustes?.ocultas || []).includes(forma) ? null : h("button", { class: "btn c", onclick: tentar(async () => { await ajustar("ocultas", [...(projeto.ajustes?.ocultas || []), forma]); await ir("grupos"); }) }, ic("esconder"), "Esconder"),
-      h("button", { class: "btn c", onclick: () => ir("resultados") }, ic("seta"), "Voltar")),
+      (projeto.ajustes?.ocultas || []).includes(forma) ? null : h("button", { class: "btn c", onclick: tentar(async () => { await ajustar("ocultas", [...(projeto.ajustes?.ocultas || []), forma]); await rodar(); }), title: "Esconder esta palavra e refazer", "aria-label": "Esconder" }, ic("esconder")),
+      h("button", { class: "btn c", title: "Voltar", "aria-label": "Voltar", onclick: () => ir("resultados") }, ic("volta"))),
     h("div", { class: "rol", style: `--c:${corClasse(classe)}` }, r.trechos.map(t => h("div", { class: "trecho" }, h("small", {}, `${t.origem}${t.classe ? " – " + nomeClasse(t.classe) : ""}`),
       t.texto.split(" ").map(w => [marca.has(w) ? h("b", {}, w) : w, " "])))));
 }
@@ -372,8 +379,8 @@ function animar(svg, caixa, qual) {
     caixa.append(h("div", { class: "ferr" },
       bot("mais", "Aproximar", () => zoom(.7, ...meio())), bot("menos", "Afastar", () => zoom(1 / .7, ...meio())),
       bot("centrar", "Centralizar", () => { v = [...v0]; aplica(); })));
-    if (qual === "afc") caixa.append(h("button", { class: "chave foco" + (foco ? " on" : ""), role: "switch", "aria-checked": String(foco),
-      onclick: e => { foco = !foco; e.currentTarget.classList.toggle("on", foco); e.currentTarget.setAttribute("aria-checked", String(foco)); aplicaFoco(); } }, h("i"), "Foco na classe"));
+    if (qual === "afc") caixa.append(h("button", { class: "chave foco" + (foco ? " on" : ""), role: "switch", title: "Foco na classe", "aria-label": "Foco na classe", "aria-checked": String(foco),
+      onclick: e => { foco = !foco; e.currentTarget.classList.toggle("on", foco); e.currentTarget.setAttribute("aria-checked", String(foco)); aplicaFoco(); } }, h("i"), ic("foco")));
   }
 }
 
@@ -520,11 +527,11 @@ async function abrirAjustes() {
     const idi = previa?.idiomas || {}, conhecidos = Object.entries(idi).filter(([k]) => k !== "?"), somaId = conhecidos.reduce((a, [, n]) => a + n, 0),
       domin = conhecidos.length > 1 && conhecidos.sort((a, b) => b[1] - a[1])[0][1] >= 0.6 * somaId ? conhecidos[0][0] : "",
       escolhido = projeto.ajustes?.idioma || domin || "*";
-    trocar(d, h("div", { class: "aj-cab" }, ic("ajustes"), h("h2", {}, "Ajustes"), h("div", { class: "mola" }), h("button", { class: "btn q", "aria-label": "Fechar", onclick: fechar }, ic("fechar"))),
-      Object.keys(idi).filter(k => k !== "?").length > 1 ? h("div", { class: "aj-sec" }, h("div", { class: "aj-tit" }, ic("idioma"), "Idioma"),
+    trocar(d, h("div", { class: "aj-cab" }, ic("ajustes"), h("div", { class: "mola" }), h("button", { class: "btn q", "aria-label": "Fechar", onclick: fechar }, ic("fechar"))),
+      Object.keys(idi).filter(k => k !== "?").length > 1 ? h("div", { class: "aj-sec" }, h("div", { class: "aj-tit", title: "Idioma" }, ic("idioma")),
         h("div", { class: "chips" }, [["*", "todos"], ...Object.entries(idi).filter(([k]) => k !== "?").sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, `${k} ${n}`])].map(([k, t]) =>
           h("button", { class: "chip" + (escolhido === k ? " on" : ""), onclick: tentar(async () => { await ajustar("idioma", k); desenhar(); }) }, t)))) : null,
-      h("div", { class: "aj-sec" }, h("div", { class: "aj-tit" }, ic("esconder"), "Palavras escondidas"),
+      h("div", { class: "aj-sec" }, h("div", { class: "aj-tit", title: "Palavras escondidas" }, ic("esconder")),
         lista.length ? h("div", { class: "chips" }, lista.map(w => h("button", { class: "chip", title: "Devolver", onclick: tentar(async () => { await ajustar("ocultas", lista.filter(x => x !== w)); desenhar(); }) }, w, ic("fechar"))))
           : h("div", { class: "aj-vazio" }, ic("esconder"))));
   };
@@ -550,7 +557,7 @@ async function telaTempo(centro, minha) {
   const topo = (extra) => h("div", { class: "tempo-topo" },
     h("div", { class: "sv" }, vars.map(v => h("button", { class: v === varTempo ? "on" : "", onclick: () => { varTempo = v; ir("resultados"); } }, v))),
     h("div", { class: "mola" }),
-    h("div", { class: "sv" }, [["linhas", "Linhas"], ["areas", "Áreas"]].map(([k, t]) => h("button", { class: modoTempo === k ? "on" : "", onclick: () => { modoTempo = k; ir("resultados"); } }, t))),
+    h("div", { class: "sv" }, [["linhas", "Linhas", "tempo"], ["areas", "Áreas", "areas"]].map(([k, t, i]) => h("button", { class: modoTempo === k ? "on" : "", title: t, "aria-label": t, onclick: () => { modoTempo = k; ir("resultados"); } }, ic(i)))),
     extra);
   let r;
   try { r = await api(`${base()}/serie?variavel=${encodeURIComponent(varTempo)}`); }
@@ -657,8 +664,8 @@ async function telaRede(centro, minha) {
       g.addEventListener("click", tentar(() => contexto(no.rotulo)));
     } else {
       const larg = no.rotulo.length * 6.4 + 14;
-      g = sv("g", { class: "no variavel" }, sv("rect", { x: -6, y: -6, width: 12, height: 12, fill: "#1b1f24" }),
-        sv("rect", { class: "dica", x: -larg / 2, y: -34, width: larg, height: 22, rx: 3, fill: "#1b1f24" }),
+      g = sv("g", { class: "no variavel" }, sv("circle", { r: 6.5, fill: "#1d2025" }),
+        sv("rect", { class: "dica", x: -larg / 2, y: -34, width: larg, height: 22, rx: 11, fill: "#1d2025" }),
         sv("text", { class: "dica", y: -19, "text-anchor": "middle", fill: "#fff" }, no.rotulo));
     }
     g.setAttribute("transform", `translate(${no.x} ${no.y})`);

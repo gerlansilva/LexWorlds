@@ -141,6 +141,12 @@ def grafo(sim, largura=1200, altura=900, halo=True, valores=False, cinza=False, 
     return _svg(largura, altura, corpo)
 
 
+def _grafite(t):
+    """Do grafite (mais frequentes) ao cinza médio; a cor fica reservada às classes."""
+    a, b = (0x1d, 0x20, 0x25), (0x8a, 0x91, 0x9a)
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
 def nuvem(frequencias, largura=1000, altura=700):
     """frequencias: [(palavra, n)] da mais para a menos frequente. Devolve (svg, quantas couberam)."""
     if not frequencias:
@@ -158,7 +164,7 @@ def nuvem(frequencias, largura=1000, altura=700):
             if (c[0] >= 0 and c[1] >= 0 and c[2] <= largura and c[3] <= altura
                     and all(c[2] <= o[0] or c[0] >= o[2] or c[3] <= o[1] or c[1] >= o[3] for o in caixas)):
                 caixas.append(c)
-                corpo += _texto(x, y, palavra, tam, AZUIS[k % len(AZUIS)])
+                corpo += _texto(x, y, palavra, tam, _grafite(k / max(1, len(frequencias) - 1)))
                 break
     return _svg(largura, altura, corpo), len(caixas)
 
