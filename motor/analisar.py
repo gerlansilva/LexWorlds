@@ -159,7 +159,7 @@ def analisar(caminhos, dicionarios, ajustes=None):
         reg("decidido", "método", "classificação sobre os textos inteiros", "cada texto fica em uma classe só",
             "classificacao")
     else:
-        reg("decidido", "método", "classificação sobre os segmentos (método de Reinert)", "", "classificacao")
+        reg("decidido", "método", "classificação hierárquica descendente sobre os segmentos", "inspirada em Reinert, com parada por teste de aleatorização", "classificacao")
     res["classes"] = classes
     res["arvore"] = galhos[0]
     n = Counter(k for k in por_unidade if k)

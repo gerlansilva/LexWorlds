@@ -262,7 +262,7 @@ def chd(matriz, divisoes=9, mincl=0, dendro=None, permutacoes=19):
     lin, col = np.nonzero(x)
     com_formas = np.unique(lin)
     if mincl <= 0:
-        mincl = max(2, len(com_formas) // (2 * (divisoes + 1)))
+        mincl = max(2, len(com_formas) // (divisoes + 1))
     raiz = {"unidades": com_formas, "vocabulario": np.ones(m, dtype=bool), "filhos": None}
     abertos, feitas, reprovadas = [raiz], 0, 0
     while feitas < divisoes:

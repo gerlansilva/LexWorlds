@@ -160,7 +160,7 @@ def teste_chd_classes_plantadas():
         assert total == k and (classes > 0).all(), (k, total, np.bincount(classes))
         assert mesma_particao(classes, verdade), (k, np.bincount(classes))
         assert folhas(arvore[0]) == list(range(1, k + 1))
-        assert minimo == max(2, len(x) // (2 * k))
+        assert minimo == max(2, len(x) // k)
         assert np.array_equal(classes, chd(x, divisoes=k - 1)[0])
 
 
