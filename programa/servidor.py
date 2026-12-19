@@ -537,7 +537,7 @@ class Programa:
                     nos.append({"id": i, "tipo": "termo", "rotulo": p["forma"], "classe": k, "peso": p["qui2"]})
                 lig.append({"de": f"c{k}", "para": i, "peso": p["qui2"]})
             if variaveis:
-                for v in sorted(c.get("variaveis", []), key=lambda v: -v["qui2"])[:4]:
+                for v in sorted(c.get("variaveis", []), key=lambda v: -v["qui2"])[:2]:
                     i = "v:" + v["nome"]
                     if i not in vistos:
                         vistos.add(i)
