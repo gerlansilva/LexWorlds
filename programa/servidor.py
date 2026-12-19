@@ -16,7 +16,8 @@ from estatisticas import (afc, especificidades, p_qui, partes_do_corpus, perfis,
                           qui_por_classe, tabela_lexical, tabelas_de_perfil)
 from lexico import achar as achar_lexico
 from graficos import dendrograma, grafo, nuvem, plano_fatorial
-from preparo import recortar
+from preparo import preparar, recortar
+from lexico import Lexico
 from similitude import similitude, similitude_de_matriz
 from relatorios import _csv, variaveis_comparaveis
 from trabalho import VERSAO, assinatura_entrada
@@ -464,6 +465,28 @@ class Programa:
         self.gravar_cfg(destino, n)
         return {"id": novo}
 
+    def limpeza(self, pid):
+        """Os primeiros textos antes e depois do preparo: cada palavra com o lema e se entra na análise."""
+        p = self.pasta(pid)
+        c = self.cfg(p)
+        if c["tipo"] == "questionario":
+            raise Falha("a limpeza vale para textos")
+        aj = c["ajustes"]
+        textos, reg = ler([p / "originais"], aj)
+        textos = filtrar_textos(textos, aj, reg)[:5]
+        if not textos:
+            raise Falha("adicione um arquivo")
+        corpus = preparar(textos, Lexico(achar_lexico(self.dicionarios)), int(aj.get("tamanho_segmento", 40)),
+                          bool(aj.get("lematizar", True)), aj.get("lemas") or {})
+        saida = [{"origem": t.origem, "original": t.conteudo, "segmentos": []} for t in textos]
+        for i, s in corpus.segmentos:
+            palavras = []
+            for f in s.split():
+                lema = corpus.formas[f][0]
+                palavras.append([f, lema, corpus.tipo(lema)])
+            saida[i]["segmentos"].append(palavras)
+        return {"textos": saida}
+
     def trechos(self, pid, palavra):
         """A palavra em contexto."""
         o = self.objetos(pid)
@@ -596,7 +619,7 @@ class Pedido(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         q = parse_qs(url.query)
         if metodo == "GET" and not url.path.startswith("/api/"):
-            nome = "index.html" if url.path == "/" else url.path.lstrip("/")
+            nome = "programa.html" if url.path == "/" else url.path.lstrip("/")
             arq = AQUI / "interface" / nome
             if re.fullmatch(r"[\w-]+\.(html|js|css|svg)", nome) and arq.exists():
                 return self.enviar(200, arq.read_bytes(), TIPOS[arq.suffix])
@@ -630,6 +653,7 @@ class Pedido(BaseHTTPRequestHandler):
                 elif rota == ("GET", "resultado"): r = P.resultado(pid)
                 elif rota == ("GET", "grafico"): r = P.grafico(pid, um("qual"), q)
                 elif rota == ("GET", "trechos"): r = P.trechos(pid, um("palavra"))
+                elif rota == ("GET", "limpeza"): r = P.limpeza(pid)
                 elif rota == ("GET", "especificidades"): r = P.especificidades(pid, um("variavel"))
                 elif rota == ("POST", "subprojeto"): r = P.subprojeto(pid, dados())
                 elif rota == ("GET", "exportar"):

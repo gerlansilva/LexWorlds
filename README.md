@@ -7,6 +7,8 @@ computador e os arquivos originais não são alterados.
 > **Em desenvolvimento.** O aplicativo para macOS ainda não foi gerado nem testado, e a classificação ainda não
 > foi validada com corpora reais.
 
+**Experimente no navegador, sem instalar nada:** https://gerlansilva.github.io/LexWorlds/ (os textos não saem do seu computador).
+
 ![Tela inicial](docs/img/01-inicio.png)
 
 ## Como funciona

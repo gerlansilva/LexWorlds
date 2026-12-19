@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LexWorlds</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="programa.css">
+<style>
+#carga{position:fixed;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#f6d84c,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:carga 1.1s linear infinite;z-index:9}
+#carga.erro{background:#c62828;animation:none}
+@keyframes carga{from{background-position:-40% 0}to{background-position:140% 0}}
+@media (prefers-reduced-motion:reduce){#carga{animation:none;background:#f6d84c}}
+</style>
+<script src="ponte.js"></script>
+</head>
+<body>
+<div id="janela">
+  <div id="barra" role="toolbar" aria-label="Passos"></div>
+  <div id="corpo"></div>
+  <div id="estado" role="status" aria-live="polite"></div>
+</div>
+<script src="programa.js"></script>
+</body>
+</html>
