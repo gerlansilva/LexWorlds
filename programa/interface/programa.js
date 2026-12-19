@@ -419,7 +419,7 @@ async function telaTempo(centro, minha) {
   try { r = await api(`${base()}/serie?variavel=${encodeURIComponent(varTempo)}`); }
   catch (e) { if (minha !== vez) return; return trocar(centro, topo(), h("div", { class: "vazio" }, h("span", { style: "color:var(--alerta)" }, e.message))); }
   if (minha !== vez) return;
-  const W = 920, H = 460, M = { l: 54, r: 18, t: 20, b: 64 };
+  const W = Math.max(640, (centro.clientWidth || 920) - 36), H = Math.max(340, (centro.clientHeight || 640) - 170), M = { l: 54, r: 18, t: 20, b: 64 };
   const n = r.valores.length, nk = r.classes.length;
   const tot = r.contagem.map(l => l.reduce((a, b) => a + b, 0));
   const pct = r.contagem.map((l, i) => l.map(x => tot[i] ? 100 * x / tot[i] : 0));
