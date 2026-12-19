@@ -41,4 +41,4 @@ No Mac, com Python 3 instalado: em **Code → Download ZIP**, baixe o projeto, d
 ## Créditos e licença
 © 2026 Gerlan Silva da Silva. Concepção e desenvolvimento com assistência de inteligência artificial.
 Inspirado no IRaMuTeQ, de Pierre Ratinaud, sem vínculo com o autor dele. Léxico derivado do MorphoBr
-(Apache 2.0). Veja [CREDITOS.md](CREDITOS.md). Licença GNU GPL, versão 3 ([LICENSE](LICENSE)).
+(Apache 2.0). Veja [CREDITOS.md](CREDITOS.md). Licença: ainda não definida pelo autor.

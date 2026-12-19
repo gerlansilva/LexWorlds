@@ -1,7 +1,7 @@
 "use strict";
 const CHAVE = new URLSearchParams(location.hash.slice(1)).get("chave") || sessionStorage.getItem("chave") || "";
 sessionStorage.setItem("chave", CHAVE);
-history.replaceState(null, "", "/programa.html");
+history.replaceState(null, "", location.pathname);
 
 const barra = document.getElementById("barra"), corpo = document.getElementById("corpo"), estado = document.getElementById("estado");
 const CORES = ["#c62828", "#2e7d32", "#1d4ed8", "#7b1fa2", "#616161", "#b45309", "#00838f", "#ad1457", "#4e342e", "#33691e"];

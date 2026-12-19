@@ -115,7 +115,7 @@ function ajuda() {
     h("p", {}, "© 2026 Gerlan Silva da Silva. Concepção e desenvolvimento: Gerlan Silva da Silva, com assistência de inteligência artificial."),
     h("p", {}, "Inspirado no IRaMuTeQ, de Pierre Ratinaud. O LexWorlds é um programa independente, sem vínculo com o autor do IRaMuTeQ."),
     h("p", {}, "Léxico do português derivado do MorphoBr (licença Apache 2.0)."),
-    h("p", { class: "sec pequeno" }, "Software livre sob a GNU GPL, versão 3, sem nenhuma garantia. O texto da licença está no arquivo LICENSE, junto do código-fonte."),
+    h("p", { class: "sec pequeno" }, "Licença ainda não definida. Sem nenhuma garantia."),
     h("button", { onclick: () => d.close() }, "Fechar"));
 }
 

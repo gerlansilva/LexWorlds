@@ -32,8 +32,7 @@ Compilado e aberto em Linux, com o motor embutido analisando o exemplo. **Ainda 
 
 ## Licença e origem do código
 
-GNU GPL, versão 3 (`../LICENSE`). Créditos em `../CREDITOS.md`. Ao distribuir o aplicativo, disponibilize também o
-código-fonte correspondente.
+Ainda não definida. Créditos em `../CREDITOS.md`.
 
 - Os módulos `preparo.py`, `chd.py`, `estatisticas.py`, `similitude.py`, `tabelas.py` e `importar.py`, que antes
   eram tradução de código GPL, foram reescritos em 2026 a partir de uma descrição do comportamento baseada nos

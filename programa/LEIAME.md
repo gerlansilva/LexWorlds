@@ -17,4 +17,4 @@ para poder cancelar), `interface/` (HTML, CSS e JavaScript, sem etapa de montage
 - Teste com dados reais, sobretudo da classificação.
 - Categorização de respostas abertas; há só o agrupamento de palavras evocadas.
 
-Licença: GNU GPL, versão 3 (`../LICENSE`). Créditos em `../CREDITOS.md`.
+Licença: ainda não definida. Créditos em `../CREDITOS.md`.
