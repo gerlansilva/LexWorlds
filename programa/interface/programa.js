@@ -393,15 +393,13 @@ function oaFiltro(e) {
   const f = ["type:!paratext"];
   if (e.resumo) f.push("has_abstract:true");
   if (/^\d{4}-\d{3}[\dXx]$/.test(e.busca.trim())) f.push("primary_location.source.issn:" + e.busca.trim());
+  else if (e.busca.trim()) f.push("title_and_abstract.search:" + e.busca.trim().replace(/[,|]/g, " "));
   if (e.de) f.push("from_publication_date:" + e.de + "-01-01");
   if (e.ate) f.push("to_publication_date:" + e.ate + "-12-31");
   return f;
 }
 const oaUrl = (e, extra) => {
-  const issn = /^\d{4}-\d{3}[\dXx]$/.test(e.busca.trim());
-  const q = new URLSearchParams({ filter: oaFiltro(e).join(","), ...extra });
-  if (!issn && e.busca.trim()) q.set("search", e.busca.trim());
-  return `${OA}?${q}`;
+  return `${OA}?${new URLSearchParams({ filter: oaFiltro(e).join(","), ...extra })}`;
 };
 async function oaPegar(url, tentativas = 3) {
   for (let n = 0; ; n++) {
