@@ -487,6 +487,71 @@ class Programa:
             saida[i]["segmentos"].append(palavras)
         return {"textos": saida}
 
+    def serie(self, pid, variavel):
+        """Quantos trechos de cada classe há em cada valor de uma variável (ano, período, perfil...)."""
+        o = self.objetos(pid)
+        u = o.get("unidades") or o["corpus"]
+        cu = o.get("classes_unidades") or o["classes"]
+        if not any(variavel in t.variaveis for t in u.textos):
+            raise Falha("variável desconhecida")
+        cont = {}
+        for i, seg in enumerate(u.segmentos):
+            v = u.textos[seg[0]].variaveis.get(variavel)
+            if v in (None, ""):
+                continue
+            k = int(cu[i])
+            cont.setdefault(v, {}).setdefault(k, 0)
+            cont[v][k] += 1
+
+        def natural(v):
+            try:
+                return (0, float(str(v).replace(",", ".")), "")
+            except ValueError:
+                return (1, 0.0, str(v).lower())
+        valores = sorted(cont, key=natural)
+        classes = sorted({k for d in cont.values() for k in d if k})
+        if len(valores) < 2 or not classes:
+            raise Falha("esta variável tem um valor só ou nenhum trecho classificado")
+        return {"variavel": variavel, "valores": [str(v) for v in valores], "classes": classes,
+                "contagem": [[cont[v].get(k, 0) for k in classes] for v in valores],
+                "sem_classe": [cont[v].get(0, 0) for v in valores]}
+
+    def rede(self, pid, termos=6, variaveis=True):
+        """Classes, as palavras mais típicas de cada uma e as variáveis associadas, numa rede só."""
+        r = self.resultado(pid)
+        cs = r.get("classes") or []
+        if len(cs) < 2:
+            raise Falha("a rede precisa de pelo menos 2 classes")
+        termos = max(2, min(int(termos), 15))
+        nos, lig, vistos = [], [], set()
+        tops = {}
+        for c in cs:
+            k = c["classe"]
+            nos.append({"id": f"c{k}", "tipo": "classe", "classe": k, "peso": c["percentual"]})
+            pal = sorted(c["palavras"], key=lambda p: -p["qui2"])
+            tops[k] = {p["forma"] for p in pal[:60]}
+            for p in pal[:termos]:
+                i = "t:" + p["forma"]
+                if i not in vistos:
+                    vistos.add(i)
+                    nos.append({"id": i, "tipo": "termo", "rotulo": p["forma"], "classe": k, "peso": p["qui2"]})
+                lig.append({"de": f"c{k}", "para": i, "peso": p["qui2"]})
+            if variaveis:
+                for v in sorted(c.get("variaveis", []), key=lambda v: -v["qui2"])[:4]:
+                    i = "v:" + v["nome"]
+                    if i not in vistos:
+                        vistos.add(i)
+                        nos.append({"id": i, "tipo": "variavel", "rotulo": v["nome"].replace("_", ": "), "peso": v["qui2"]})
+                    lig.append({"de": f"c{k}", "para": i, "peso": v["qui2"]})
+        ks = sorted(tops)
+        for a in range(len(ks)):
+            for b in range(a + 1, len(ks)):
+                uniao = tops[ks[a]] | tops[ks[b]]
+                comum = len(tops[ks[a]] & tops[ks[b]]) / len(uniao) if uniao else 0
+                if comum > 0:
+                    lig.append({"de": f"c{ks[a]}", "para": f"c{ks[b]}", "peso": comum, "entre": True})
+        return {"nos": nos, "ligacoes": lig}
+
     def trechos(self, pid, palavra):
         """A palavra em contexto."""
         o = self.objetos(pid)
@@ -654,6 +719,8 @@ class Pedido(BaseHTTPRequestHandler):
                 elif rota == ("GET", "grafico"): r = P.grafico(pid, um("qual"), q)
                 elif rota == ("GET", "trechos"): r = P.trechos(pid, um("palavra"))
                 elif rota == ("GET", "limpeza"): r = P.limpeza(pid)
+                elif rota == ("GET", "serie"): r = P.serie(pid, um("variavel"))
+                elif rota == ("GET", "rede"): r = P.rede(pid, um("termos") or 6, um("variaveis") != "0")
                 elif rota == ("GET", "especificidades"): r = P.especificidades(pid, um("variavel"))
                 elif rota == ("POST", "subprojeto"): r = P.subprojeto(pid, dados())
                 elif rota == ("GET", "exportar"):

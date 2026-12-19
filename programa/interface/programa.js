@@ -21,6 +21,11 @@ const ICONES = {
   conexoes: "M3.5 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M15.5 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M9.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M8.5 8.5l2.5 7.5 M15.5 8.5L13 16 M8.5 7h7",
   nuvem: "M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5 4 4 0 0 1 17 18z",
   tabela: "M4 5h16v14H4z M4 10h16 M10 5v14",
+  tempo: "M3 3v18h18 M6 15l4-5 4 3 5-7",
+  ajustes: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  esconder: "M3 3l18 18 M10.6 6.2A9 9 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4 M6.5 7.6A14 14 0 0 0 2.5 12C3.5 14 7 18 12 18a9 9 0 0 0 3.5-.7 M9.9 10a3 3 0 0 0 4.1 4.1",
+  fechar: "M6 6l12 12 M18 6L6 18",
+  topicos: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M5 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M19 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M12 19a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M6.5 8.5l3.2 3.2 M17.5 8.5l-3.2 3.2 M12 15v4",
   baixar: "M12 4v11 M7 11l5 5 5-5 M5 20h14",
   rodar: "M7 4l12 8-12 8z",
   parar: "M6 6h12v12H6z",
@@ -101,9 +106,12 @@ function desenharBarra() {
       bt("arvore", "Árvore", { cor: "#2e7d32", on: visao === "dendrograma", f: () => ver("dendrograma") }),
       bt("mapa", "Mapa", { cor: "#b45309", on: visao === "afc", off: !resultado?.classes || resultado.classes.length < 3, f: () => ver("afc") }),
       bt("conexoes", "Conexões", { cor: "#00838f", on: visao === "similitude", f: () => ver("similitude") }),
+      bt("topicos", "Tópicos", { cor: "#7b1fa2", on: visao === "rede", off: !resultado?.classes || resultado.classes.length < 2, f: () => ver("rede") }),
+      bt("tempo", "Tempo", { cor: "#1d4ed8", on: visao === "tempo", off: !resultado?.variaveis_comparaveis?.length, f: () => ver("tempo") }),
       bt("nuvem", "Nuvem", { cor: "#ad1457", on: visao === "nuvem", f: () => ver("nuvem") }));
   }
   ped.push(mola());
+  if (temArq) ped.push(bt("ajustes", "Ajustes", { f: abrirAjustes }));
   if (passo === "resultados") ped.push(bt("baixar", "Exportar", { f: exportar }));
   const prox = { textos: ["limpar", "Limpar"], limpar: ["grupos", "Grupos"] }[passo];
   if (prox && temArq) ped.push(bt("seta", prox[1], { go: true, cor: "#1e6b5c", f: () => ir(prox[0]) }));
@@ -235,6 +243,8 @@ async function telaResultados() {
   const props = h("div", { class: "pn" }, h("div", { class: "tit" }, h("span", {}, "Propriedades")), c ? propriedades(c) : null);
   trocar(corpo, h("div", { class: "cols" }, trilho, centro, props));
   if (visao === "classe" || !c) paginaDaClasse(centro, c);
+  else if (visao === "tempo") await telaTempo(centro, minha);
+  else if (visao === "rede") await telaRede(centro, minha);
   else await figura(centro, visao, minha);
   rodape(`${resultado.corpus?.textos ?? ""} textos, ${cs.length} classes`, resultado.aproveitamento != null ? `${num(resultado.aproveitamento, 0)}% classificados` : "");
 }
@@ -276,7 +286,9 @@ async function contexto(forma) {
   const r = await api(`${base()}/trechos?palavra=${encodeURIComponent(forma)}`);
   const centro = corpo.querySelector(".pn.centro");
   const marca = new Set(r.formas);
-  trocar(centro, h("div", { class: "cab", style: `--c:${corClasse(classe)}` }, h("div", { class: "ponto" }, "“"), h("div", {}, h("h2", {}, forma), h("div", { class: "cf" }, h("span", {}, `${r.trechos.length} trechos`))), h("div", { class: "mola" }), h("button", { class: "btn c", onclick: () => ir("resultados") }, ic("seta"), "Voltar")),
+  trocar(centro, h("div", { class: "cab", style: `--c:${corClasse(classe)}` }, h("div", { class: "ponto" }, "“"), h("div", {}, h("h2", {}, forma), h("div", { class: "cf" }, h("span", {}, `${r.trechos.length} trechos`))), h("div", { class: "mola" }),
+      (projeto.ajustes?.ocultas || []).includes(forma) ? null : h("button", { class: "btn c", onclick: tentar(async () => { await ajustar("ocultas", [...(projeto.ajustes?.ocultas || []), forma]); await ir("grupos"); }) }, ic("esconder"), "Esconder"),
+      h("button", { class: "btn c", onclick: () => ir("resultados") }, ic("seta"), "Voltar")),
     h("div", { class: "rol", style: `--c:${corClasse(classe)}` }, r.trechos.map(t => h("div", { class: "trecho" }, h("small", {}, `${t.origem}${t.classe ? " – " + nomeClasse(t.classe) : ""}`),
       t.texto.split(" ").map(w => [marca.has(w) ? h("b", {}, w) : w, " "])))));
 }
@@ -353,6 +365,186 @@ function animar(svg, caixa, qual) {
     if (qual === "afc") caixa.append(h("button", { class: "chave foco" + (foco ? " on" : ""), role: "switch", "aria-checked": String(foco),
       onclick: e => { foco = !foco; e.currentTarget.classList.toggle("on", foco); e.currentTarget.setAttribute("aria-checked", String(foco)); aplicaFoco(); } }, h("i"), "Foco na classe"));
   }
+}
+
+
+// ---------- ajustes (engrenagem)
+function abrirAjustes() {
+  const d = h("dialog", { class: "ajustes" });
+  const fechar = () => { d.close(); d.remove(); };
+  const desenhar = () => {
+    const lista = projeto.ajustes?.ocultas || [];
+    trocar(d, h("div", { class: "aj-cab" }, ic("ajustes"), h("h2", {}, "Ajustes"), h("div", { class: "mola" }), h("button", { class: "btn q", "aria-label": "Fechar", onclick: fechar }, ic("fechar"))),
+      h("div", { class: "aj-sec" }, h("div", { class: "aj-tit" }, ic("esconder"), "Palavras escondidas"),
+        lista.length ? h("div", { class: "chips" }, lista.map(w => h("button", { class: "chip", title: "Devolver", onclick: tentar(async () => { await ajustar("ocultas", lista.filter(x => x !== w)); desenhar(); }) }, w, ic("fechar"))))
+          : h("div", { class: "aj-vazio" }, ic("esconder"))));
+  };
+  desenhar(); d.addEventListener("click", e => { if (e.target === d) fechar(); }); d.addEventListener("close", () => d.remove());
+  document.body.append(d); d.showModal();
+}
+
+// ---------- tempo: como cada classe muda ao longo de uma variável (ano, período, perfil...)
+const sv = (tag, atr, ...filhos) => {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(atr || {})) if (v !== null && v !== undefined) e.setAttribute(k, v);
+  for (const f of filhos.flat()) if (f !== null && f !== undefined && f !== false) e.append(f.nodeType ? f : document.createTextNode(String(f)));
+  return e;
+};
+let varTempo = null, modoTempo = "linhas";
+async function telaTempo(centro, minha) {
+  const vars = resultado.variaveis_comparaveis || [];
+  if (!vars.includes(varTempo)) varTempo = vars.find(v => /ano|data|per[ií]odo|tempo|semestre|m[eê]s/i.test(v)) || vars[0];
+  const topo = (extra) => h("div", { class: "tempo-topo" },
+    h("div", { class: "sv" }, vars.map(v => h("button", { class: v === varTempo ? "on" : "", onclick: () => { varTempo = v; ir("resultados"); } }, v))),
+    h("div", { class: "mola" }),
+    h("div", { class: "sv" }, [["linhas", "Linhas"], ["areas", "Áreas"]].map(([k, t]) => h("button", { class: modoTempo === k ? "on" : "", onclick: () => { modoTempo = k; ir("resultados"); } }, t))),
+    extra);
+  let r;
+  try { r = await api(`${base()}/serie?variavel=${encodeURIComponent(varTempo)}`); }
+  catch (e) { if (minha !== vez) return; return trocar(centro, topo(), h("div", { class: "vazio" }, h("span", { style: "color:var(--alerta)" }, e.message))); }
+  if (minha !== vez) return;
+  const W = 920, H = 460, M = { l: 54, r: 18, t: 20, b: 64 };
+  const n = r.valores.length, nk = r.classes.length;
+  const tot = r.contagem.map(l => l.reduce((a, b) => a + b, 0));
+  const pct = r.contagem.map((l, i) => l.map(x => tot[i] ? 100 * x / tot[i] : 0));
+  const x = i => M.l + (n === 1 ? (W - M.l - M.r) / 2 : i * (W - M.l - M.r) / (n - 1));
+  const topoY = modoTempo === "areas" ? 100 : Math.min(100, Math.max(20, Math.ceil(Math.max(...pct.flat()) / 10) * 10 + 5));
+  const y = v => H - M.b - v / topoY * (H - M.t - M.b);
+  const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "grafico", role: "img" });
+  for (let g = 0; g <= topoY; g += topoY <= 40 ? 10 : 25) {
+    svg.append(sv("line", { x1: M.l, x2: W - M.r, y1: y(g), y2: y(g), class: "grade" }), sv("text", { x: M.l - 8, y: y(g) + 4, class: "eixo", "text-anchor": "end" }, g + "%"));
+  }
+  const passo = Math.ceil(n / 14);
+  r.valores.forEach((v, i) => { if (i % passo === 0) svg.append(sv("text", { x: x(i), y: H - M.b + 20, class: "eixo", "text-anchor": "middle" }, v), sv("text", { x: x(i), y: H - M.b + 36, class: "eixo n", "text-anchor": "middle" }, "n=" + tot[i])); });
+  const grupos = new Map();
+  const foco = k => { for (const [kk, g] of grupos) g.style.opacity = !k || kk === k ? "1" : ".13"; };
+  if (modoTempo === "areas") {
+    const base = Array(n).fill(0);
+    r.classes.forEach((k, j) => {
+      const baixo = base.slice(), alto = base.map((b, i) => b + pct[i][j]);
+      alto.forEach((a, i) => base[i] = a);
+      const pts = [...alto.map((a, i) => `${x(i)},${y(a)}`), ...baixo.map((b, i) => [x(i), y(b)]).reverse().map(p => p.join(","))].join(" ");
+      const g = sv("g", { class: "serie" }, sv("polygon", { points: pts, fill: corClasse(k), stroke: "#fff", "stroke-width": 1.2 }, sv("title", {}, nomeClasse(k))));
+      grupos.set(k, g); svg.append(g);
+    });
+  } else {
+    r.classes.forEach((k, j) => {
+      const cor = corClasse(k);
+      const g = sv("g", { class: "serie", style: `--c:${cor}` },
+        sv("polyline", { points: pct.map((l, i) => `${x(i)},${y(l[j])}`).join(" "), fill: "none", stroke: cor, "stroke-width": 2.6, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+        pct.map((l, i) => sv("circle", { cx: x(i), cy: y(l[j]), r: 5, fill: tot[i] < 30 ? "#fff" : cor, stroke: cor, "stroke-width": 2.2 },
+          sv("title", {}, `${nomeClasse(k)}, ${r.valores[i]}: ${num(l[j], 0)}% (${r.contagem[i][j]} de ${tot[i]})`))));
+      g.addEventListener("pointerenter", () => foco(k)); g.addEventListener("pointerleave", () => foco(classe && fixa ? classe : 0));
+      grupos.set(k, g); svg.append(g);
+    });
+  }
+  let fixa = false;
+  const leg = h("div", { class: "leg" }, r.classes.map(k => h("button", { style: `--c:${corClasse(k)}`, onmouseenter: () => foco(k), onmouseleave: () => foco(0),
+    onclick: () => { classe = k; visao = "classe"; ir("resultados"); } }, h("i"), nomeClasse(k))));
+  trocar(centro, topo(), h("div", { class: "tempo" }, svg), leg);
+}
+
+// ---------- tópicos: classes, palavras típicas e variáveis numa rede só
+let termosRede = 6, variaveisRede = true;
+async function telaRede(centro, minha) {
+  let r;
+  try { r = await api(`${base()}/rede?termos=${termosRede}&variaveis=${variaveisRede ? 1 : 0}`); }
+  catch (e) { if (minha !== vez) return; return trocar(centro, h("div", { class: "vazio" }, h("span", { style: "color:var(--alerta)" }, e.message))); }
+  if (minha !== vez) return;
+  const nos = r.nos.map((no, i) => ({ ...no, i, x: 0, y: 0, vx: 0, vy: 0 }));
+  const por = new Map(nos.map(no => [no.id, no]));
+  const ligs = r.ligacoes.map(l => ({ ...l, a: por.get(l.de), b: por.get(l.para) })).filter(l => l.a && l.b);
+  const classesNo = nos.filter(no => no.tipo === "classe");
+  classesNo.forEach((no, j) => { const t = 2 * Math.PI * j / classesNo.length; no.x = 260 * Math.cos(t); no.y = 260 * Math.sin(t); });
+  nos.filter(no => no.tipo !== "classe").forEach((no, j) => { const pai = ligs.find(l => l.b === no)?.a || classesNo[0]; no.x = pai.x * 1.3 + Math.cos(j * 2.4) * 60; no.y = pai.y * 1.3 + Math.sin(j * 2.4) * 60; });
+  const raio = no => no.tipo === "classe" ? 20 + Math.sqrt(no.peso) * 4.5 : no.tipo === "variavel" ? 9 : 4;
+  const folga = l => l.entre ? 330 : l.a.tipo === "classe" && l.b.tipo === "variavel" ? 170 : 78;
+  for (let it = 0; it < 420; it++) {
+    const t = 1 - it / 420;
+    for (const a of nos) for (const b of nos) {
+      if (a.i >= b.i) continue;
+      let dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + 0.01, d = Math.sqrt(d2);
+      const forca = (a.tipo === "classe" && b.tipo === "classe" ? 52000 : a.tipo === "classe" || b.tipo === "classe" ? 9000 : 2300) / d2;
+      const minimo = raio(a) + raio(b) + 26;
+      const extra = d < minimo ? (minimo - d) * 0.5 : 0;
+      dx /= d; dy /= d;
+      a.vx += dx * (forca + extra); a.vy += dy * (forca + extra); b.vx -= dx * (forca + extra); b.vy -= dy * (forca + extra);
+    }
+    for (const l of ligs) {
+      const dx = l.b.x - l.a.x, dy = l.b.y - l.a.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - folga(l)) * (l.entre ? 0.004 : 0.03) / (l.entre ? 1 : 1);
+      l.a.vx += dx / d * f; l.a.vy += dy / d * f; l.b.vx -= dx / d * f; l.b.vy -= dy / d * f;
+    }
+    for (const no of nos) { no.vx -= no.x * 0.004; no.vy -= no.y * 0.004; no.x += no.vx * 0.4 * t; no.y += no.vy * 0.4 * t; no.vx *= 0.6; no.vy *= 0.6; }
+  }
+  const xs = nos.map(n => n.x), ys = nos.map(n => n.y), m = 90;
+  const v0 = [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) - Math.min(...xs) + 2 * m, Math.max(...ys) - Math.min(...ys) + 2 * m];
+  let v = [...v0];
+  const svg = sv("svg", { viewBox: v.join(" "), class: "rede" });
+  const maxPeso = Math.max(...ligs.filter(l => !l.entre).map(l => l.peso));
+  const gl = sv("g"), gn = sv("g");
+  const traco = new Map();
+  for (const l of ligs) {
+    const cor = l.entre ? "#9aa0a8" : l.b.tipo === "variavel" ? "#6b7280" : corClasse(l.a.classe);
+    const e = sv("line", { x1: l.a.x, y1: l.a.y, x2: l.b.x, y2: l.b.y, stroke: cor, "stroke-width": l.entre ? 1 + l.peso * 7 : 0.8 + 2.6 * l.peso / maxPeso,
+      "stroke-dasharray": l.b.tipo === "variavel" ? "5 4" : l.entre ? "2 5" : null, "stroke-linecap": "round", opacity: l.entre ? .55 : .6 });
+    gl.append(e); for (const no of [l.a, l.b]) (traco.get(no) || traco.set(no, []).get(no)).push([e, l]);
+  }
+  const els = new Map();
+  for (const no of nos) {
+    let g;
+    if (no.tipo === "classe") {
+      const cor = corClasse(no.classe), rr = raio(no);
+      g = sv("g", { class: "no classe", style: "cursor:pointer" },
+        sv("circle", { r: rr, fill: cor }), sv("text", { y: 6, "text-anchor": "middle", class: "num", fill: "#fff" }, String(no.classe)),
+        sv("text", { y: rr + 18, "text-anchor": "middle", class: "rot", fill: "#1b1f24" }, nomeClasse(no.classe)));
+      g.addEventListener("click", () => { classe = no.classe; visao = "classe"; ir("resultados"); });
+    } else if (no.tipo === "termo") {
+      g = sv("g", { class: "no termo", style: "cursor:pointer" },
+        sv("circle", { r: 4, fill: corClasse(no.classe) }), sv("text", { x: 8, y: 4, class: "pal", fill: corClasse(no.classe) }, no.rotulo));
+      g.addEventListener("click", tentar(() => contexto(no.rotulo)));
+    } else {
+      const larg = no.rotulo.length * 6.4 + 18;
+      g = sv("g", { class: "no variavel" }, sv("rect", { x: -larg / 2, y: -11, width: larg, height: 22, rx: 11, fill: "#fff", stroke: "#1b1f24", "stroke-width": 1.5 }),
+        sv("text", { y: 4, "text-anchor": "middle", class: "rot", fill: "#1b1f24" }, no.rotulo));
+    }
+    g.setAttribute("transform", `translate(${no.x} ${no.y})`);
+    g.addEventListener("pointerenter", () => realca(no)); g.addEventListener("pointerleave", () => realca(null));
+    // arrastar um nó
+    g.addEventListener("pointerdown", e => {
+      e.stopPropagation(); const r0 = svg.getBoundingClientRect(), s = Math.min(r0.width / v[2], r0.height / v[3]); let moveu = false;
+      const mv = ev => { moveu = true; no.x += ev.movementX / s; no.y += ev.movementY / s; g.setAttribute("transform", `translate(${no.x} ${no.y})`);
+        for (const [e2, l] of traco.get(no) || []) { e2.setAttribute("x1", l.a.x); e2.setAttribute("y1", l.a.y); e2.setAttribute("x2", l.b.x); e2.setAttribute("y2", l.b.y); } };
+      const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); if (moveu) g.dataset.arrastou = "1"; setTimeout(() => delete g.dataset.arrastou, 0); };
+      window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+    });
+    g.addEventListener("click", e => { if (g.dataset.arrastou) e.stopImmediatePropagation(); }, true);
+    els.set(no, g); gn.append(g);
+  }
+  function realca(no) {
+    const viz = new Set(no ? [no, ...(traco.get(no) || []).flatMap(([, l]) => [l.a, l.b])] : []);
+    for (const [n2, g] of els) g.style.opacity = !no || viz.has(n2) ? "1" : ".12";
+    for (const [n2, lista] of traco) for (const [e2, l] of lista) e2.style.opacity = !no ? (l.entre ? .55 : .6) : (l.a === no || l.b === no ? 1 : .05);
+  }
+  svg.append(gl, gn);
+  const aplica = () => svg.setAttribute("viewBox", v.map(q => q.toFixed(1)).join(" "));
+  const esc = () => { const rc = svg.getBoundingClientRect(), s = Math.min(rc.width / v[2], rc.height / v[3]); return { rc, s, ox: (rc.width - v[2] * s) / 2, oy: (rc.height - v[3] * s) / 2 }; };
+  const zoom = (f, cx, cy) => { const nw = Math.max(v0[2] / 8, Math.min(v0[2] * 1.4, v[2] * f)), nh = nw * v0[3] / v0[2], fx = (cx - v[0]) / v[2], fy = (cy - v[1]) / v[3]; v = [cx - fx * nw, cy - fy * nh, nw, nh]; aplica(); };
+  svg.addEventListener("wheel", e => { e.preventDefault(); const { rc, s, ox, oy } = esc(); zoom(e.deltaY < 0 ? .85 : 1 / .85, v[0] + (e.clientX - rc.left - ox) / s, v[1] + (e.clientY - rc.top - oy) / s); }, { passive: false });
+  let arr = null;
+  svg.addEventListener("pointerdown", e => { arr = { x: e.clientX, y: e.clientY, v: [...v] }; svg.setPointerCapture(e.pointerId); svg.classList.add("pega"); });
+  svg.addEventListener("pointermove", e => { if (!arr) return; const { s } = esc(); v = [arr.v[0] - (e.clientX - arr.x) / s, arr.v[1] - (e.clientY - arr.y) / s, v[2], v[3]]; aplica(); });
+  const solta = () => { arr = null; svg.classList.remove("pega"); };
+  svg.addEventListener("pointerup", solta); svg.addEventListener("pointercancel", solta);
+  const meio = () => [v[0] + v[2] / 2, v[1] + v[3] / 2];
+  const bot = (icone, dica, f) => h("button", { class: "btn q", title: dica, "aria-label": dica, onclick: f }, ic(icone));
+  const mais = (k, t) => h("button", { class: termosRede === k ? "on" : "", onclick: () => { termosRede = k; ir("resultados"); } }, t);
+  const caixa = h("div", { class: "fig z" }, svg,
+    h("div", { class: "ferr" }, bot("mais", "Aproximar", () => zoom(.7, ...meio())), bot("menos", "Afastar", () => zoom(1 / .7, ...meio())), bot("centrar", "Centralizar", () => { v = [...v0]; aplica(); })),
+    h("div", { class: "ctrl-rede" },
+      h("div", { class: "sv", title: "Palavras por classe" }, mais(3, "3"), mais(6, "6"), mais(10, "10")),
+      resultado.variaveis_comparaveis?.length ? h("button", { class: "chave" + (variaveisRede ? " on" : ""), role: "switch", "aria-checked": String(variaveisRede),
+        onclick: () => { variaveisRede = !variaveisRede; ir("resultados"); } }, h("i"), "Variáveis") : null));
+  trocar(centro, caixa);
 }
 
 async function exportar() {

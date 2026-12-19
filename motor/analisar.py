@@ -69,11 +69,16 @@ def analisar(caminhos, dicionarios, ajustes=None):
             ajustes.get("origem_dos_trechos", ""), "trechos")
     c.chaves = {**CHAVES, **{k: int(v) for k, v in (ajustes.get("classes_gramaticais") or {}).items()}}
     c.maximo = int(ajustes.get("maximo_ativas", 20000))
+    c.ocultas = {w for w in (ajustes.get("ocultas") or []) if w in c.lemas}
     res["corpus"] = c
     if correcoes:
         reg("decidido", "dicionário", "correções suas: " + ", ".join(
             f"{f} → {v.get('lema') or f}" for f, v in list(correcoes.items())[:12]),
             "valem sobre o dicionário", "lemas")
+    if c.ocultas:
+        reg("decidido", "formas", "palavras escondidas por você: " + ", ".join(sorted(c.ocultas)[:20])
+            + (f" e mais {len(c.ocultas) - 20}" if len(c.ocultas) > 20 else ""),
+            "não entram na classificação; continuam no texto", "ocultas")
     if not c.segmentos:
         return parar("os textos não têm palavras")
     conhecidas = sum(f[2] for k, f in c.formas.items() if k in c.conhecidas) / c.ocorrencias()

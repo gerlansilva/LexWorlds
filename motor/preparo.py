@@ -37,6 +37,7 @@ class Corpus:
     maximo: int = 20000
     lematizado: bool = True
     conhecidas: set = field(default_factory=set)
+    ocultas: set = field(default_factory=set)    # palavras que a pessoa escondeu (não entram na classificação)
 
     def ocorrencias(self):
         """Total de palavras."""
@@ -44,6 +45,8 @@ class Corpus:
 
     def tipo(self, lema, chaves=None):
         """1 (ativa), 2 (suplementar) ou 0 (classe fora das chaves)."""
+        if lema in getattr(self, "ocultas", ()):
+            return 0
         chaves = self.chaves if chaves is None else chaves
         return chaves.get(self.lemas[lema]["classe"], 0)
 

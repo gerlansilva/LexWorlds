@@ -72,6 +72,8 @@ def _chamar(metodo, caminho, corpo):
             elif rota == ("GET", "grafico"): r = P.grafico(pid, um("qual"), q)
             elif rota == ("GET", "trechos"): r = P.trechos(pid, um("palavra"))
             elif rota == ("GET", "limpeza"): r = P.limpeza(pid)
+            elif rota == ("GET", "serie"): r = P.serie(pid, um("variavel"))
+            elif rota == ("GET", "rede"): r = P.rede(pid, um("termos") or 6, um("variaveis") != "0")
             elif rota == ("GET", "especificidades"): r = P.especificidades(pid, um("variavel"))
             elif rota == ("POST", "subprojeto"): r = P.subprojeto(pid, dados())
             elif rota == ("GET", "exportar"):
