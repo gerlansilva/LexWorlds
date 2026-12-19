@@ -154,3 +154,4 @@ dialog.ajustes::backdrop{background:rgba(27,31,36,.28)}
 #barra{overflow:hidden}#barra .bt span{white-space:nowrap}@media(max-width:1400px){#barra .bt{min-width:44px;padding:6px 4px}.sep{margin:0 2px}}
 .proj{display:flex;flex-direction:column;align-items:flex-start;width:100%;gap:2px;padding:10px 12px;margin-bottom:4px;border:1px solid var(--linha);border-radius:6px;background:var(--papel);font:inherit;text-align:left;cursor:pointer}
 .proj small{color:var(--mudo)}.proj:hover{border-color:var(--tinta)}.proj.on{border-color:var(--tinta);box-shadow:inset 3px 0 0 var(--marca)}
+#barra input.nome{width:110px;min-width:60px;flex:0 1 110px;text-overflow:ellipsis}@media(min-width:1300px){#barra input.nome{width:170px;flex-basis:170px}}
