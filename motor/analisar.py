@@ -167,7 +167,8 @@ def analisar(caminhos, dicionarios, ajustes=None):
                     raise
                 sem_teste = perm == 0
         else:
-            raise ValueError("Não há classes distintas")
+            raise ValueError("Não há classes distintas: as divisões só separam grupos pequenos (menos de "
+                             f"{base} trechos); o corpus tem um bloco dominante")
         if tentativa != base and not sem_teste:
             reg("conferir", "classificação", f"mínimo por classe reduzido para {tentativa}",
                 "a primeira divisão ficou pequena com o mínimo padrão", "minimo_por_classe")
@@ -178,9 +179,11 @@ def analisar(caminhos, dicionarios, ajustes=None):
         por_unidade = [int(x) for x in por_unidade]
     except ValueError as erro:
         if str(erro).startswith("Não há classes distintas"):
-            reg("perguntar", "classificação", "não surgiram classes distintas",
+            motivo = str(erro).split(": ", 1)[1] if ": " in str(erro) else (
                 "nenhuma divisão dos textos se mostrou diferente do que o acaso produziria; "
                 "o vocabulário é muito homogêneo ou há pouco texto")
+            reg("perguntar", "classificação", "não surgiram classes distintas",
+                motivo + ". Reduza o «Mínimo por classe» em Grupos ou tire os textos fora do tema.")
             return res
         return parar(f"o cálculo falhou ({erro})")
     except Exception as erro:
