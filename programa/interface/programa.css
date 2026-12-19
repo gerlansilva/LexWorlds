@@ -164,3 +164,5 @@ svg.rede .no.variavel .dica{display:none}svg.rede .no.variavel:hover .dica{displ
 .esp-lin i{position:absolute;left:0;top:0;bottom:0;background:var(--marca);z-index:0}
 .esp-lin span{position:relative;z-index:1}.esp-lin:hover span{text-decoration:underline}
 .esp-vazio{color:var(--mudo);padding:6px}
+.chip.on{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.aj-sec+.aj-sec{border-top:1px solid var(--linha)}

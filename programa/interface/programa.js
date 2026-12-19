@@ -25,6 +25,8 @@ const ICONES = {
   projetos: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   mais: "M12 5v14 M5 12h14",
   variaveis: "M12 3v18 M5 21h14 M6 7h12 M6 7l-3 7a3 3 0 0 0 6 0z M18 7l-3 7a3 3 0 0 0 6 0z",
+  filtro: "M3 5h18l-7 8v6l-4-2v-4z",
+  idioma: "M3 5h8 M7 3v2 M5 13c3-1 5-4 6-8 M5 9c1 2 3 4 6 5 M13 21l4-10 4 10 M14.5 18h5",
   ajustes: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
   esconder: "M3 3l18 18 M10.6 6.2A9 9 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4 M6.5 7.6A14 14 0 0 0 2.5 12C3.5 14 7 18 12 18a9 9 0 0 0 3.5-.7 M9.9 10a3 3 0 0 0 4.1 4.1",
   fechar: "M6 6l12 12 M18 6L6 18",
@@ -402,7 +404,11 @@ async function telaVariaveis(centro, minha) {
     const lista = r.linhas.map(l => ({ forma: l.forma, e: l.escores[j], n: l.efetivos[j] })).filter(l => l.e !== null && l.e > 0 && l.n >= 3)
       .sort((a, b) => b.e - a.e).slice(0, 14);
     const mx = Math.max(2, ...lista.map(l => l.e));
-    return h("div", { class: "esp-col" }, h("div", { class: "esp-cab" }, String(m.nome ?? m), h("small", {}, m.textos != null ? String(m.textos) : "")),
+    const valor = String(m.nome ?? m);
+    return h("div", { class: "esp-col" }, h("div", { class: "esp-cab" }, valor,
+      h("button", { class: "btn q", title: "Analisar só " + valor, onclick: tentar(async () => {
+        const n = await enviar(base() + "/subprojeto", { variavel: varEsp, valores: [valor] });
+        projeto = await api("projeto/" + n.id); resultado = null; cacheFig = {}; await ir("grupos"); await rodar(); }) }, ic("filtro"))),
       lista.length ? lista.map(l => h("button", { class: "esp-lin", title: `escore ${num(l.e, 1)} · ${l.n}×`, onclick: tentar(() => contexto(l.forma)) },
         h("i", { style: `width:${Math.max(4, 100 * l.e / mx)}%;opacity:${l.e >= 2 ? 1 : .35}` }), h("span", {}, l.forma))) : h("div", { class: "esp-vazio" }, "—"));
   });
@@ -410,12 +416,17 @@ async function telaVariaveis(centro, minha) {
 }
 
 // ---------- ajustes (engrenagem)
-function abrirAjustes() {
+async function abrirAjustes() {
+  if (!previa) { try { previa = await api(base() + "/previa"); } catch (e) { /* sem prévia: só as palavras escondidas */ } }
   const d = h("dialog", { class: "ajustes" });
   const fechar = () => { d.close(); d.remove(); };
   const desenhar = () => {
     const lista = projeto.ajustes?.ocultas || [];
+    const idi = previa?.idiomas || {}, escolhido = projeto.ajustes?.idioma || "";
     trocar(d, h("div", { class: "aj-cab" }, ic("ajustes"), h("h2", {}, "Ajustes"), h("div", { class: "mola" }), h("button", { class: "btn q", "aria-label": "Fechar", onclick: fechar }, ic("fechar"))),
+      Object.keys(idi).filter(k => k !== "?").length > 1 ? h("div", { class: "aj-sec" }, h("div", { class: "aj-tit" }, ic("idioma"), "Idioma"),
+        h("div", { class: "chips" }, [["", "todos"], ...Object.entries(idi).filter(([k]) => k !== "?").sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, `${k} ${n}`])].map(([k, t]) =>
+          h("button", { class: "chip" + (escolhido === k ? " on" : ""), onclick: tentar(async () => { await ajustar("idioma", k || null); desenhar(); }) }, t)))) : null,
       h("div", { class: "aj-sec" }, h("div", { class: "aj-tit" }, ic("esconder"), "Palavras escondidas"),
         lista.length ? h("div", { class: "chips" }, lista.map(w => h("button", { class: "chip", title: "Devolver", onclick: tentar(async () => { await ajustar("ocultas", lista.filter(x => x !== w)); desenhar(); }) }, w, ic("fechar"))))
           : h("div", { class: "aj-vazio" }, ic("esconder"))));

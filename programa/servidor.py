@@ -207,12 +207,18 @@ class Programa:
         for d in reg.itens:
             if d["motivo"].startswith("falantes: "):
                 falantes += [f for f in d["motivo"][10:].split(", ") if f not in falantes]
+        idiomas = {}
+        if c["ajustes"].get("detectar_idioma") is not False:
+            from idioma import detectar
+            for t in inteiros:
+                k = detectar(t.conteudo[:4000])[0]
+                idiomas[k] = idiomas.get(k, 0) + 1
         total_palavras = sum(len(t.conteudo.split()) for t in textos)
         if total_palavras > 150_000:
             reg("conferir", "tamanho", "corpus grande: a análise pode demorar vários minutos e usar muita memória",
                 "nesta versão, corpora muito grandes podem não caber; feche outros programas")
         return {"planilhas": planilhas, "falantes": falantes, "valores": valores, "tematicas": tematicas,
-                "documentos": documentos,
+                "documentos": documentos, "idiomas": idiomas,
                 "tipo": "textos", "total": len(textos), "decisoes": reg.itens,
                 "palavras": sum(len(t.conteudo.split()) for t in textos),
                 "variaveis": sorted({v for t in textos for v in t.variaveis}),
@@ -442,6 +448,21 @@ class Programa:
             k = int(dados["classe"])
             escolhidos = [i for i, x in enumerate(o["classes"] or []) if x == k]
             origem = "trechos da " + (cfg.get("nomes_das_classes", {}).get(str(k)) or f"classe {k}")
+        elif dados.get("variavel"):
+            v = str(dados["variavel"])
+            valores = {str(x) for x in (dados.get("valores") or [])}
+            def serve(t):
+                x = c.textos[t].variaveis.get(v)
+                if x is None:
+                    return False
+                if valores:
+                    return str(x) in valores
+                try:
+                    return float(dados.get("de", "-inf")) <= float(str(x).replace(",", ".")) <= float(dados.get("ate", "inf"))
+                except ValueError:
+                    return False
+            escolhidos = [i for i, (t, _) in enumerate(c.segmentos) if serve(t)]
+            origem = f"{v} = {', '.join(sorted(valores))}" if valores else f"{v} de {dados.get('de', '…')} a {dados.get('ate', '…')}"
         else:
             palavra = str(dados.get("palavra", ""))
             formas = set(c.lemas.get(palavra, {}).get("formas", [palavra]))

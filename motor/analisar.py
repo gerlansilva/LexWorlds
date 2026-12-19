@@ -37,11 +37,34 @@ def filtrar_textos(textos, ajustes, reg):
     return ficam
 
 
+def marcar_idioma(textos, ajustes, reg):
+    """Idioma de cada texto, calculado aqui (o campo das bases costuma vir errado ou vazio).
+    Vira a variável «Idioma detectado»; se a pessoa escolheu um idioma, ficam só os textos dele."""
+    if not textos or ajustes.get("detectar_idioma") is False:
+        return textos
+    from idioma import detectar
+    for t in textos:
+        t.variaveis["Idioma detectado"] = detectar(t.conteudo[:4000])[0]
+    cont = {}
+    for t in textos:
+        cont[t.variaveis["Idioma detectado"]] = cont.get(t.variaveis["Idioma detectado"], 0) + 1
+    if len([k for k in cont if k != "?"]) > 1:
+        reg("conferir", "idioma", "há textos em mais de um idioma: " + ", ".join(f"{k} {n}" for k, n in sorted(cont.items(), key=lambda x: -x[1])),
+            "a primeira divisão da análise tende a separar idiomas; escolha um em Ajustes", "idioma")
+    escolhido = ajustes.get("idioma")
+    if escolhido:
+        antes = len(textos)
+        textos = [t for t in textos if t.variaveis["Idioma detectado"] == escolhido]
+        reg("decidido", "idioma", f"só textos em {escolhido}: {len(textos)} de {antes}", "escolhido por você", "idioma")
+    return textos
+
+
 def analisar(caminhos, dicionarios, ajustes=None):
     ajustes = ajustes or {}
     textos, reg = ler(caminhos, ajustes)
     lidos = len(textos)
     textos = filtrar_textos(textos, ajustes, reg)
+    textos = marcar_idioma(textos, ajustes, reg)
     res = {"decisoes": reg.itens, "registro": reg, "ajustes": ajustes, "textos": textos, "classes": None}
 
     def parar(motivo):
