@@ -11,7 +11,7 @@ AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parent / "motor"))
 
 from entrada import Registro, decodificar, ler, ler_csv, ler_xlsx
-from analisar import filtrar_textos
+from analisar import filtrar_textos, marcar_idioma
 from estatisticas import (afc, especificidades, p_qui, partes_do_corpus, perfis,
                           qui_por_classe, tabela_lexical, tabelas_de_perfil)
 from lexico import achar as achar_lexico
@@ -193,6 +193,8 @@ class Programa:
                    for v in dict.fromkeys(v for t in inteiros for v in t.variaveis)}
         tematicas = sorted({t.tematica for t in inteiros if t.tematica})
         textos = filtrar_textos(inteiros, {"subcorpus": c["ajustes"].get("subcorpus")}, reg)
+        if c["ajustes"].get("idioma"):
+            textos = marcar_idioma(textos, c["ajustes"], reg)
         documentos = [{"nome": a.name, "tipo": a.suffix.lower()} for a in sorted((p / "originais").iterdir())]
         planilhas, falantes = [], []
         for a in sorted((p / "originais").iterdir()):
@@ -494,7 +496,7 @@ class Programa:
             raise Falha("a limpeza vale para textos")
         aj = c["ajustes"]
         textos, reg = ler([p / "originais"], aj)
-        textos = filtrar_textos(textos, aj, reg)[:5]
+        textos = marcar_idioma(filtrar_textos(textos, aj, reg), aj, reg)[:5]
         if not textos:
             raise Falha("adicione um arquivo")
         corpus = preparar(textos, Lexico(achar_lexico(self.dicionarios)), int(aj.get("tamanho_segmento", 40)),
