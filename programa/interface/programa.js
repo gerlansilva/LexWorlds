@@ -24,6 +24,7 @@ const ICONES = {
   tempo: "M3 3v18h18 M6 15l4-5 4 3 5-7",
   projetos: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   mais: "M12 5v14 M5 12h14",
+  variaveis: "M12 3v18 M5 21h14 M6 7h12 M6 7l-3 7a3 3 0 0 0 6 0z M18 7l-3 7a3 3 0 0 0 6 0z",
   ajustes: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
   esconder: "M3 3l18 18 M10.6 6.2A9 9 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4 M6.5 7.6A14 14 0 0 0 2.5 12C3.5 14 7 18 12 18a9 9 0 0 0 3.5-.7 M9.9 10a3 3 0 0 0 4.1 4.1",
   fechar: "M6 6l12 12 M18 6L6 18",
@@ -109,6 +110,7 @@ function desenharBarra() {
       bt("mapa", "Mapa", { cor: "#b45309", on: visao === "afc", off: !resultado?.classes || resultado.classes.length < 3, f: () => ver("afc") }),
       bt("conexoes", "Conexões", { cor: "#00838f", on: visao === "similitude", f: () => ver("similitude") }),
       bt("topicos", "Tópicos", { cor: "#7b1fa2", on: visao === "rede", off: !resultado?.classes || resultado.classes.length < 2, f: () => ver("rede") }),
+      bt("variaveis", "Variáveis", { cor: "#00838f", on: visao === "variaveis", off: !(resultado?.variaveis_comparaveis?.length), f: () => ver("variaveis") }),
       bt("tempo", "Tempo", { cor: "#1d4ed8", on: visao === "tempo", off: !resultado?.variaveis_comparaveis?.length, f: () => ver("tempo") }),
       bt("nuvem", "Nuvem", { cor: "#ad1457", on: visao === "nuvem", f: () => ver("nuvem") }));
   }
@@ -245,6 +247,7 @@ async function telaResultados() {
   const props = h("div", { class: "pn" }, h("div", { class: "tit" }, h("span", {}, "Propriedades")), c ? propriedades(c) : null);
   trocar(corpo, h("div", { class: "cols" }, trilho, centro, props));
   if (visao === "classe" || !c) paginaDaClasse(centro, c);
+  else if (visao === "variaveis") await telaVariaveis(centro, minha);
   else if (visao === "tempo") await telaTempo(centro, minha);
   else if (visao === "rede") await telaRede(centro, minha);
   else await figura(centro, visao, minha);
@@ -382,6 +385,28 @@ async function abrirProjetos() {
     h("div", { class: "aj-sec" }, lista.map(p => h("button", { class: "proj" + (p.id === projeto.id ? " on" : ""), onclick: abrir(p.id) }, h("b", {}, p.nome), h("small", {}, p.id.slice(0, 8))))));
   d.addEventListener("click", e => { if (e.target === d) fechar(); }); d.addEventListener("close", () => d.remove());
   document.body.append(d); d.showModal();
+}
+
+// ---------- o que cada valor de uma variável tem de próprio (especificidades de Lafon)
+let varEsp = null;
+async function telaVariaveis(centro, minha) {
+  const vars = resultado.variaveis_comparaveis || [];
+  if (!vars.includes(varEsp)) varEsp = vars.find(v => /ano|data|per[ií]odo|tempo|autor/i.test(v)) || vars[0];
+  const topo = h("div", { class: "tempo-topo" }, h("div", { class: "sv" }, vars.map(v => h("button", { class: v === varEsp ? "on" : "", onclick: () => { varEsp = v; ir("resultados"); } }, v))));
+  let r;
+  try { r = await api(`${base()}/especificidades?variavel=${encodeURIComponent(varEsp)}`); }
+  catch (e) { if (minha !== vez) return; return trocar(centro, topo, h("div", { class: "vazio" }, h("span", { style: "color:var(--alerta)" }, e.message))); }
+  if (minha !== vez) return;
+  const mods = r.modalidades || [];
+  const cols = mods.map((m, j) => {
+    const lista = r.linhas.map(l => ({ forma: l.forma, e: l.escores[j], n: l.efetivos[j] })).filter(l => l.e !== null && l.e > 0 && l.n >= 3)
+      .sort((a, b) => b.e - a.e).slice(0, 14);
+    const mx = Math.max(2, ...lista.map(l => l.e));
+    return h("div", { class: "esp-col" }, h("div", { class: "esp-cab" }, String(m.nome ?? m), h("small", {}, m.textos != null ? String(m.textos) : "")),
+      lista.length ? lista.map(l => h("button", { class: "esp-lin", title: `escore ${num(l.e, 1)} · ${l.n}×`, onclick: tentar(() => contexto(l.forma)) },
+        h("i", { style: `width:${Math.max(4, 100 * l.e / mx)}%;opacity:${l.e >= 2 ? 1 : .35}` }), h("span", {}, l.forma))) : h("div", { class: "esp-vazio" }, "—"));
+  });
+  trocar(centro, topo, h("div", { class: "esp" }, cols));
 }
 
 // ---------- ajustes (engrenagem)

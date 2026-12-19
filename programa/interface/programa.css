@@ -156,3 +156,11 @@ dialog.ajustes::backdrop{background:rgba(27,31,36,.28)}
 .proj small{color:var(--mudo)}.proj:hover{border-color:var(--tinta)}.proj.on{border-color:var(--tinta);box-shadow:inset 3px 0 0 var(--marca)}
 #barra input.nome{width:110px;min-width:60px;flex:0 1 110px;text-overflow:ellipsis}@media(min-width:1300px){#barra input.nome{width:170px;flex-basis:170px}}
 svg.rede .no.variavel .dica{display:none}svg.rede .no.variavel:hover .dica{display:block}svg.rede .no.variavel text{font:600 11px var(--sans)}
+.esp{flex:1;min-height:0;display:flex;gap:0;overflow:auto;padding:0}
+.esp-col{flex:0 0 210px;border-right:1px solid var(--linha);padding:10px 12px;overflow-y:auto}
+.esp-cab{font-weight:700;font-size:14px;padding-bottom:8px;margin-bottom:6px;border-bottom:2px solid var(--tinta);display:flex;justify-content:space-between;align-items:baseline}
+.esp-cab small{color:var(--mudo);font-weight:400}
+.esp-lin{position:relative;display:block;width:100%;text-align:left;border:0;background:none;font:inherit;padding:4px 6px;margin:1px 0;cursor:pointer;color:var(--tinta)}
+.esp-lin i{position:absolute;left:0;top:0;bottom:0;background:var(--marca);z-index:0}
+.esp-lin span{position:relative;z-index:1}.esp-lin:hover span{text-decoration:underline}
+.esp-vazio{color:var(--mudo);padding:6px}
