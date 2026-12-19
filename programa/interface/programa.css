@@ -5,7 +5,7 @@ html,body{height:100%;margin:0}
 body{font:13px/1.4 var(--sans);color:var(--tinta);background:var(--papel);overflow:hidden;user-select:none}
 #janela{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
 #barra{display:flex;align-items:center;gap:2px;padding:6px 10px;background:var(--papel);border-bottom:1px solid var(--linha)}
-.bt{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:66px;padding:6px 10px;border:0;border-radius:6px;background:none;color:var(--tinta);font:inherit;font-size:12px;cursor:pointer}
+.bt{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:50px;flex:0 1 auto;padding:6px 6px;border:0;border-radius:6px;background:none;color:var(--tinta);font:inherit;font-size:12px;cursor:pointer}
 .bt svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .bt span{padding:0 3px;border-radius:2px}
 .bt:hover:not(:disabled){background:var(--lateral)}
@@ -151,3 +151,4 @@ dialog.ajustes::backdrop{background:rgba(27,31,36,.28)}
 .chip{display:flex;align-items:center;gap:6px;border:1px solid var(--linha);background:var(--papel);border-radius:14px;padding:4px 8px 4px 11px;font:inherit;cursor:pointer}
 .chip svg{width:12px;height:12px;stroke:var(--mudo);fill:none;stroke-width:2}.chip:hover{border-color:var(--tinta)}
 .aj-vazio{display:flex;justify-content:center;padding:28px 0}.aj-vazio svg{width:34px;height:34px;stroke:var(--linha);fill:none;stroke-width:1.4}
+#barra{overflow:hidden}#barra .bt span{white-space:nowrap}@media(max-width:1400px){#barra .bt{min-width:44px;padding:6px 4px}.sep{margin:0 2px}}
