@@ -155,18 +155,26 @@ def analisar(caminhos, dicionarios, ajustes=None):
     try:
         galhos = []
         matriz = unidades.matriz(ativas)
-        tentativa = minimo or max(2, len(unidades.segmentos) // (divisoes + 1))
-        while True:
+        base = minimo or max(2, len(unidades.segmentos) // (divisoes + 1))
+        sem_teste = False
+        for tentativa, perm in ((base, 19), (max(2, base // 2), 19), (base, 0)):
             try:
                 galhos = []
-                por_unidade = chd(matriz, divisoes=divisoes, mincl=tentativa, dendro=galhos)[0]
+                por_unidade = chd(matriz, divisoes=divisoes, mincl=tentativa, dendro=galhos, permutacoes=perm)[0]
                 break
             except ValueError as erro:
-                if not str(erro).startswith("Não há o que separar") or minimo or tentativa <= 8:
+                if not str(erro).startswith("Não há o que separar") or minimo:
                     raise
-                tentativa //= 2
-                reg("conferir", "classificação", f"a primeira divisão deu um grupo pequeno; mínimo por classe reduzido para {tentativa}",
-                    "o corpus tem um assunto, idioma ou formato muito à parte", "minimo_por_classe")
+                sem_teste = perm == 0
+        else:
+            raise ValueError("Não há classes distintas")
+        if tentativa != base and not sem_teste:
+            reg("conferir", "classificação", f"mínimo por classe reduzido para {tentativa}",
+                "a primeira divisão ficou pequena com o mínimo padrão", "minimo_por_classe")
+        if perm == 0:
+            reg("conferir", "classificação", "classificação feita sem o teste de aleatorização",
+                "nenhuma divisão superou o acaso com o teste; o resultado é o do método clássico e deve ser lido com cautela",
+                "minimo_por_classe")
         por_unidade = [int(x) for x in por_unidade]
     except ValueError as erro:
         if str(erro).startswith("Não há classes distintas"):
